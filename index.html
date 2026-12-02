@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animaker Lite — Text to Animation</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#172238;--line:#2a3852;--text:#edf3ff;--muted:#9caecb;--accent:#78e0d2;--accent2:#b2a2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2a45 0,#0b1020 52%);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text)}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px clamp(16px,4vw,48px);border-bottom:1px solid #26344b}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#101729;font-weight:900;font-size:22px}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.tag{border:1px solid #38506a;border-radius:999px;padding:6px 11px;color:var(--accent);font-size:12px}
+main{max-width:1440px;margin:auto;padding:22px clamp(12px,3vw,36px) 36px;display:grid;grid-template-columns:minmax(290px,380px) minmax(0,1fr);gap:20px}
+.panel{background:linear-gradient(180deg,#141e32,#101829);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0;box-shadow:0 14px 40px #0002}
+h2{font-size:16px;margin:0 0 12px}label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
+textarea,input,select{font:inherit;color:var(--text);background:#0b1323;border:1px solid #33435e;border-radius:10px;padding:10px;width:100%;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}textarea{resize:vertical;min-height:128px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid #3b4e6b;background:#1a2941;color:var(--text);padding:10px 13px;border-radius:10px;font-weight:650}
+button.primary{background:linear-gradient(135deg,#76dfd0,#b3a2ff);border:0;color:#10172a}button:hover{filter:brightness(1.08)}button:disabled{opacity:.5;cursor:not-allowed}
+.small{font-size:12px;color:var(--muted)}.note{padding:10px 12px;border:1px solid #33445f;background:#0c1525;border-radius:10px;color:var(--muted);font-size:12px;margin-top:12px}
+.scene-list{display:grid;gap:9px;margin-top:14px;max-height:390px;overflow:auto}.scene{background:#0c1525;border:1px solid #2c3a54;border-radius:12px;padding:10px}.scene.active{border-color:var(--accent);box-shadow:0 0 0 1px #78e0d222}.scene-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}.scene-head strong{font-size:12px}.scene textarea{min-height:58px;font-size:13px;padding:8px}.scene-controls{display:flex;align-items:center;gap:8px;margin-top:7px}.scene-controls input{width:80px;padding:6px}.scene-controls button{padding:6px 9px;font-size:12px}
+.stage-panel{padding:14px}.stage-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 12px}.stage-top h2{margin:0}.canvas-wrap{position:relative;border-radius:14px;overflow:hidden;background:#050913;border:1px solid #33415b;aspect-ratio:16/9;width:100%}canvas{width:100%;height:100%;display:block}.stage-controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 2px 2px}.stage-controls button{font-size:13px}.timeline{flex:1;min-width:130px}.timeline input{padding:0;accent-color:var(--accent)}.status{margin-left:auto;font-size:12px;color:var(--muted)}
+footer{max-width:1440px;margin:0 auto;padding:0 24px 28px;color:#7185a4;font-size:12px}
+@media(max-width:900px){main{grid-template-columns:1fr}.scene-list{max-height:none}.stage-panel{order:-1}.tag{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">✦</div><div><h1>Animaker Lite</h1><p>Turn a story into a small animated movie</p></div></div><div class="tag">FREE • Runs in your browser</div></header>
+<main>
+<section class="panel">
+<h2>1. Your story</h2>
+<label for="story">Describe the animation</label>
+<textarea id="story">A young cultivator stands on a quiet mountain at dawn. A glowing spirit sword appears beside him. He trains as energy circles around his body. At sunset, he looks toward the distant sky, ready for a new journey.</textarea>
+<div class="row"><div><label for="length">Target video length</label><select id="length"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></div><div><label for="style">Animation mood</label><select id="style"><option value="fantasy">Fantasy</option><option value="peaceful">Peaceful</option><option value="adventure">Adventure</option><option value="night">Night scene</option></select></div></div>
+<div class="row" style="margin-top:12px"><button class="primary" id="build">Create storyboard</button><button id="addScene">+ Add scene</button></div>
+<div class="small" style="margin-top:8px">Create scenes from your text, then edit each scene before exporting.</div>
+<div class="scene-list" id="sceneList"></div>
+<label for="music">Optional background music (audio file on your device)</label><input type="file" id="music" accept="audio/*">
+<div class="note">This version creates stylized 2D animation using code, not AI-generated footage. Export is WebM. No upload or paid credits.</div>
+</section>
+<section class="panel stage-panel">
+<div class="stage-top"><h2>2. Preview and export</h2><span class="small" id="durationLabel">30 sec • 4 scenes</span></div>
+<div class="canvas-wrap"><canvas id="canvas" width="960" height="540"></canvas></div>
+<div class="stage-controls"><button id="play">▶ Play</button><button id="stop">■ Stop</button><div class="timeline"><input id="scrub" type="range" min="0" max="30" value="0" step="0.1"></div><span class="small" id="timeLabel">0:00 / 0:30</span><button class="primary" id="export">Export video</button></div>
+<div class="note" id="status">Ready. Create a storyboard or press Play to preview the sample animation.</div>
+</section>
+</main>
+<footer>Made with HTML Canvas and JavaScript. Export uses your browser's MediaRecorder support.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+let scenes=[],active=0,total=30,playing=false,rendering=false,startAt=0,playhead=0,raf=0,audioObjectUrl=null,audioContext=null,audioSource=null,audioDest=null,audioEl=null;
+const palettes={fantasy:['#18274d','#5c4d8c','#f6bb83'],peaceful:['#3b7b91','#91c8c1','#f9d9a0'],adventure:['#341e3c','#b64f54','#ffcf7b'],night:['#07152d','#203a66','#a7b9ff']};
+function splitStory(text){let parts=text.replace(/\n+/g,'. ').split(/[.!?]+/).map(s=>s.trim()).filter(Boolean);if(parts.length<2){const base=parts[0]||'A hero begins a new journey';parts=[base+' — an establishing view',base+' — the main action begins',base+' — a magical turning point',base+' — a hopeful ending'];}return parts.slice(0,8);}
+function titleOf(text){let t=text.replace(/[—,:;].*$/,'').trim();return t.length>42?t.slice(0,39)+'…':t;}
+function build(){const parts=splitStory($('story').value);total=Number($('length').value);scenes=parts.map((text,i)=>({title:titleOf(text),text,duration:Math.max(2,Math.round(total/parts.length)),seed:i+1}));let sum=scenes.reduce((a,s)=>a+s.duration,0);scenes[scenes.length-1].duration=Math.max(2,scenes[scenes.length-1].duration+(total-sum));active=0;playhead=0;playing=false;renderList();updateLabels();renderFrame(0);$('status').textContent='Storyboard created. Select a scene to preview or edit its description and duration.';}
+function renderList(){const list=$('sceneList');list.innerHTML='';scenes.forEach((s,i)=>{const card=document.createElement('div');card.className='scene'+(i===active?' active':'');card.innerHTML='<div class="scene-head"><strong>Scene '+(i+1)+'</strong><span class="small">Click to preview</span></div>';card.addEventListener('click',()=>{active=i;playhead=sceneStart(i);renderList();renderFrame(0);updateLabels();});const ta=document.createElement('textarea');ta.value=s.text;ta.setAttribute('aria-label','Scene '+(i+1)+' description');ta.addEventListener('input',()=>{s.text=ta.value;s.title=titleOf(s.text);renderFrame(0);});const controls=document.createElement('div');controls.className='scene-controls';controls.innerHTML='<span class="small">Seconds</span>';const dur=document.createElement('input');dur.type='number';dur.min='2';dur.max='30';dur.value=s.duration;dur.addEventListener('change',()=>{s.duration=Math.max(2,Math.min(30,Number(dur.value)||2));total=scenes.reduce((a,x)=>a+x.duration,0);updateLabels();});const del=document.createElement('button');del.textContent='Remove';del.disabled=scenes.length===1;del.addEventListener('click',e=>{e.stopPropagation();scenes.splice(i,1);active=Math.min(active,scenes.length-1);total=scenes.reduce((a,x)=>a+x.duration,0);renderList();updateLabels();renderFrame(0);});controls.append(' ',dur,del);card.append(ta,controls);list.append(card);});}
+function addScene(){scenes.push({title:'New scene',text:'A new moment in the story',duration:5,seed:scenes.length+1});active=scenes.length-1;total=scenes.reduce((a,s)=>a+s.duration,0);renderList();updateLabels();renderFrame(0);}
+function sceneStart(index){return scenes.slice(0,index).reduce((a,s)=>a+s.duration,0);}
+function sceneAt(t){let cursor=0;for(let i=0;i<scenes.length;i++){if(t<cursor+scenes[i].duration||i===scenes.length-1)return {index:i,local:t-cursor,progress:Math.max(0,Math.min(1,(t-cursor)/scenes[i].duration))};cursor+=scenes[i].duration;}return {index:0,local:0,progress:0};}
+function updateLabels(){total=scenes.reduce((a,s)=>a+s.duration,0)||1;$('durationLabel').textContent=Math.round(total)+' sec • '+scenes.length+' scenes';$('scrub').max=total;$('timeLabel').textContent=fmt(playhead)+' / '+fmt(total);}
+function fmt(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');}
+function rand(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function drawText(text,x,y,size,color,align='center'){ctx.textAlign=align;ctx.font='600 '+size+'px system-ui, sans-serif';ctx.fillStyle=color;ctx.shadowColor='#0008';ctx.shadowBlur=8;ctx.fillText(text,x,y);ctx.shadowBlur=0;}
+function renderFrame(delta){const now=performance.now()/1000;const t=playhead;const info=sceneAt(t);active=info.index;const s=scenes[active]||{text:'A story begins',title:'A story begins',seed:1};const style=$('style').value;const pal=palettes[style]||palettes.fantasy;const w=canvas.width,h=canvas.height;
+const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,pal[0]);g.addColorStop(.62,pal[1]);g.addColorStop(1,'#111629');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+// sun / moon
+const glow=ctx.createRadialGradient(730,135,4,730,135,150);glow.addColorStop(0,pal[2]+'cc');glow.addColorStop(1,pal[2]+'00');ctx.fillStyle=glow;ctx.fillRect(560,0,340,320);ctx.fillStyle=pal[2];ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(730,135,48,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+// distant stars
+for(let i=0;i<70;i++){let x=rand(i+3)*w,y=rand(i+45)*h*.58;ctx.globalAlpha=.2+.6*Math.abs(Math.sin(now*1.3+i));ctx.fillStyle='#fff';ctx.fillRect(x,y,2,2);}ctx.globalAlpha=1;
+// clouds
+for(let i=0;i<5;i++){const x=((i*245+now*18)%1150)-100,y=100+i*33;ctx.globalAlpha=.10;ctx.fillStyle='#dce8ff';ctx.beginPath();ctx.ellipse(x,y,90,18,0,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+// mountain layers
+function mountain(base,amp,step,offset,color){ctx.beginPath();ctx.moveTo(0,h);ctx.lineTo(0,base);for(let x=0;x<=w+step;x+=step){const xx=x+offset;const yy=base-Math.abs(Math.sin((x+offset)*.009))*amp-Math.abs(Math.sin((x+offset)*.021))*amp*.35;ctx.lineTo(x,yy);}ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=color;ctx.fill();}
+mountain(370,110,30,now*9,'#253458');mountain(430,95,25,-now*13,'#192847');mountain(475,70,24,now*18,'#111d36');
+// ground
+ctx.fillStyle='#0c1428';ctx.beginPath();ctx.moveTo(0,460);ctx.quadraticCurveTo(430,400,960,460);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();
+// magical particles
+for(let i=0;i<42;i++){const x=(rand(i+200)*w+now*(12+i%5)*((i%2)?1:-1)+w)%w;const y=300+rand(i+800)*220+Math.sin(now*1.5+i)*18;ctx.globalAlpha=.2+.7*Math.abs(Math.sin(now*2+i));ctx.fillStyle=pal[2];ctx.beginPath();ctx.arc(x,y,1.5+rand(i)*2.5,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+// hero silhouette, bob and arm/sword
+const hx=480+Math.sin(now*.65)*18,hy=405+Math.sin(now*2.1)*5;ctx.save();ctx.translate(hx,hy);
+ctx.fillStyle='#080d19';ctx.strokeStyle='#080d19';ctx.lineWidth=18;ctx.lineCap='round';
+// robe
+ctx.beginPath();ctx.moveTo(-18,-52);ctx.lineTo(18,-52);ctx.lineTo(38,42);ctx.lineTo(-38,42);ctx.closePath();ctx.fill();
+// head
+ctx.beginPath();ctx.arc(0,-70,18,0,Math.PI*2);ctx.fill();
+// hair / ponytail
+ctx.beginPath();ctx.moveTo(-10,-82);ctx.quadraticCurveTo(-45,-90,-37,-52);ctx.lineTo(-24,-58);ctx.lineTo(-23,-76);ctx.fill();
+// legs
+ctx.beginPath();ctx.moveTo(-18,35);ctx.lineTo(-25,70);ctx.moveTo(18,35);ctx.lineTo(27,70);ctx.stroke();
+// arm and sword
+ctx.beginPath();ctx.moveTo(12,-45);ctx.lineTo(45,-66);ctx.stroke();ctx.strokeStyle=pal[2];ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(45,-66);ctx.lineTo(82,-128);ctx.stroke();ctx.strokeStyle='#fff6d8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(49,-70);ctx.lineTo(78,-121);ctx.stroke();
+// belt
+ctx.strokeStyle=pal[2];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-25,-20);ctx.lineTo(25,-20);ctx.stroke();ctx.restore();
+// story caption
+ctx.fillStyle='#05091488';ctx.fillRect(48,438,864,66);drawText('SCENE '+(active+1)+'  •  '+(s.title||titleOf(s.text)),480,465,21,'#f4f5ff');drawText(s.text.length>115?s.text.slice(0,112)+'…':s.text,480,490,14,'#d6e2ff');
+if(rendering){$('scrub').value=playhead;$('timeLabel').textContent=fmt(playhead)+' / '+fmt(total);}
+}
+function tick(){if(playing||rendering){const dt=Math.min(.05,(performance.now()-startAt)/1000);startAt=performance.now();playhead+=dt;if(playhead>=total){playhead=total;playing=false;if(rendering)finishExport();}renderFrame(dt);updateLabels();}else renderFrame(0);raf=requestAnimationFrame(tick);}
+function play(){if(!scenes.length)build();if(playhead>=total)playhead=0;playing=true;rendering=false;startAt=performance.now();$('play').textContent='Ⅱ Pause';}
+function stop(){playing=false;rendering=false;playhead=0;renderFrame(0);updateLabels();$('play').textContent='▶ Play';}
+$('build').addEventListener('click',build);$('addScene').addEventListener('click',addScene);$('play').addEventListener('click',()=>{if(playing){playing=false;$('play').textContent='▶ Play';}else play();});$('stop').addEventListener('click',stop);
+$('scrub').addEventListener('input',e=>{playing=false;rendering=false;playhead=Number(e.target.value);renderFrame(0);updateLabels();$('play').textContent='▶ Play';});
+$('length').addEventListener('change',()=>{total=Number($('length').value);if(scenes.length){const each=Math.max(2,Math.round(total/scenes.length));scenes.forEach(s=>s.duration=each);scenes[scenes.length-1].duration=Math.max(2,total-scenes.slice(0,-1).reduce((a,s)=>a+s.duration,0));total=scenes.reduce((a,s)=>a+s.duration,0);renderList();updateLabels();}});
+$('music').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;if(audioObjectUrl)URL.revokeObjectURL(audioObjectUrl);audioObjectUrl=URL.createObjectURL(file);audioEl=new Audio(audioObjectUrl);audioEl.loop=true;audioEl.preload='auto';$('status').textContent='Music selected. It will be included in the export if your browser supports audio recording.';});
+let recorder,chunks=[],exportStream=null;
+$('export').addEventListener('click',async()=>{if(!scenes.length)build();if(!('MediaRecorder'in window)||!canvas.captureStream){$('status').textContent='Video export is not supported in this browser. Try a recent Chrome browser.';return;}try{const videoStream=canvas.captureStream(30);exportStream=videoStream;if(audioEl){audioContext=audioContext||new AudioContext();if(!audioSource){audioSource=audioContext.createMediaElementSource(audioEl);audioDest=audioContext.createMediaStreamDestination();audioSource.connect(audioDest);audioSource.connect(audioContext.destination);}await audioContext.resume();audioEl.currentTime=0;await audioEl.play();audioDest.stream.getAudioTracks().forEach(track=>exportStream.addTrack(track));}
+const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';recorder=new MediaRecorder(exportStream,{mimeType:mime,videoBitsPerSecond:5000000});chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='my-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);if(audioEl)audioEl.pause();$('status').textContent='Export complete. Your WebM video was downloaded.';};
+playhead=0;playing=false;rendering=true;startAt=performance.now();renderFrame(0);recorder.start(250);$('status').textContent='Rendering video… keep this tab open until the download starts.';setTimeout(()=>{if(recorder&&recorder.state==='recording'){rendering=false;recorder.stop();}},total*1000+300);
+}catch(err){$('status').textContent='Could not export in this browser: '+err.message;rendering=false;}});
+function finishExport(){rendering=false;if(recorder&&recorder.state==='recording')recorder.stop();}
+build();raf=requestAnimationFrame(tick);
+</script>
+</body>
+</html>
