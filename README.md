@@ -15,12 +15,12 @@ You can generate a video without opening the website:
 5. Start the workflow and wait for it to finish.
 6. Open the completed run, scroll to **Artifacts**, and download **generated-story-video**. The ZIP contains `story-video.mp4`.
 
-You can edit `video/story.txt` in the repository to save your own default story. Each paragraph becomes a scene. You can also adjust scene durations and titles in `video/scenes.json` (when that file is present).
+You can edit `video/story.txt` in the repository to save your own default story. Each paragraph becomes a scene. Advanced scenes can use `video/scenes.json` with per-scene `title`, `text`, `narration`, `duration`, `camera` (`wide`, `side`, `close`, `first-person`) and `expression` (`hopeful`, `sad`, `surprised`, `determined`).
 
 ## What it creates
-The generator makes simple procedural 2D scenes with a twilight landscape, stars, a walking silhouette, and story text. It renders an MP4 using Python, Pillow, and FFmpeg on a GitHub Actions runner.
+The generator makes stylized 2D scenes with character faces, expressions, multiple camera views, story captions, and an optional final message. It can generate offline text-to-speech narration with tone presets and mux the voice into the MP4. Voice is synthesized by the free open-source `espeak-ng` tool on the GitHub runner.
 
-This is coded animation, not realistic AI-generated footage or a full character animation rig. It does not yet generate spoken narration or soundtrack automatically. GitHub Actions is the free workflow runner, subject to GitHub's usage and artifact limits.
+This is coded animation, not realistic AI-generated footage or a full character animation rig. GitHub Actions usage and artifact limits still apply.
 
 ## Run locally
 Requires Python, Pillow, and FFmpeg:
