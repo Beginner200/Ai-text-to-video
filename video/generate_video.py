@@ -51,7 +51,7 @@ def wrap_text(text, max_chars=42):
     return textwrap.wrap(str(text), width=max_chars, break_long_words=True)
 
 
-def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False):
+def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=True):
     s=scale; ink=(25,24,43); robe=(38,56,102); skin=(238,190,148); hair=(30,25,43)
     draw.polygon([(cx-34*s,cy-12*s),(cx+34*s,cy-12*s),(cx+52*s,cy+92*s),(cx-52*s,cy+92*s)],fill=robe)
     draw.rectangle((cx-10*s,cy-30*s,cx+10*s,cy-8*s),fill=skin)
@@ -59,11 +59,20 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False):
     draw.pieslice((cx-35*s,cy-100*s,cx+35*s,cy-32*s),180,360,fill=hair)
     draw.polygon([(cx-30*s,cy-66*s),(cx-8*s,cy-82*s),(cx+2*s,cy-62*s),(cx+22*s,cy-78*s),(cx+30*s,cy-56*s)],fill=hair)
     ey=cy-60*s
-    if side: draw.ellipse((cx+8*s,ey-3*s,cx+14*s,ey+4*s),fill=ink)
+    blink = (frame % 83) in range(0, 4)
+    if blink:
+        if side: draw.line((cx+7*s,ey+1*s,cx+15*s,ey+1*s),fill=ink,width=max(1,int(2*s)))
+        else:
+            for ex in (-13,13): draw.line((cx+(ex-4)*s,ey+1*s,cx+(ex+4)*s,ey+1*s),fill=ink,width=max(1,int(2*s)))
+    elif side: draw.ellipse((cx+8*s,ey-3*s,cx+14*s,ey+4*s),fill=ink)
     else:
         for ex in (-13,13): draw.ellipse((cx+(ex-3)*s,ey-3*s,cx+(ex+3)*s,ey+4*s),fill=ink)
     my=cy-43*s
-    if expression=="sad": draw.arc((cx-9*s,my-2*s,cx+9*s,my+10*s),190,350,fill=ink,width=max(1,int(2*s)))
+    mouth_open = speaking and (frame % 8 in (2, 3, 4))
+    if mouth_open:
+        draw.ellipse((cx-5*s,my-3*s,cx+5*s,my+9*s),fill=ink)
+        draw.ellipse((cx-2*s,my+4*s,cx+2*s,my+7*s),fill=(205,105,110))
+    elif expression=="sad": draw.arc((cx-9*s,my-2*s,cx+9*s,my+10*s),190,350,fill=ink,width=max(1,int(2*s)))
     elif expression=="surprised": draw.ellipse((cx-5*s,my-2*s,cx+5*s,my+8*s),outline=ink,width=max(1,int(2*s)))
     elif expression=="determined": draw.line((cx-8*s,my+3*s,cx+8*s,my+1*s),fill=ink,width=max(1,int(2*s)))
     else: draw.arc((cx-10*s,my-6*s,cx+10*s,my+7*s),10,170,fill=ink,width=max(1,int(2*s)))
@@ -96,9 +105,9 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         draw.polygon([(960,540),(850,430),(715,455),(640,540)],fill=(38,56,102))
         draw.ellipse((430,300,530,400),outline=(245,205,125),width=5); draw.line((480,315,480,385),fill=(255,240,190),width=4)
         draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
-    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression)
-    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True)
-    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression)
+    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index)
+    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index)
+    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index)
     text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
     draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
     draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
