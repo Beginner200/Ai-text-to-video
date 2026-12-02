@@ -18,7 +18,7 @@ You can generate a video without opening the website:
 You can edit `video/story.txt` in the repository to save your own default story. Each paragraph becomes a scene. Advanced scenes can use `video/scenes.json` with per-scene `title`, `text`, `narration`, `duration`, `camera` (`wide`, `side`, `close`, `first-person`) and `expression` (`hopeful`, `sad`, `surprised`, `determined`).
 
 ## What it creates
-The generator makes stylized 2D scenes with character faces, expressions, multiple camera views, story captions, and an optional final message. It can generate offline text-to-speech narration with tone presets and mux the voice into the MP4. Voice is synthesized by the free open-source `espeak-ng` tool on the GitHub runner.
+The generator makes stylized 2D scenes with character faces, blinking eyes, speech-like mouth movement during narration, expressions, multiple camera views, story captions, and an optional final message. Mouth motion is a simple visual approximation, not exact phoneme lip-sync. It can generate offline text-to-speech narration with tone presets and mux the voice into the MP4. Voice is synthesized by the free open-source `espeak-ng` tool on the GitHub runner.
 
 This is coded animation, not realistic AI-generated footage or a full character animation rig. GitHub Actions usage and artifact limits still apply.
 
