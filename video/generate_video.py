@@ -199,7 +199,7 @@ def make_narration(scenes, tone, enabled):
         subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(wav),"-af",f"apad,atrim=0:{scene['duration']},asetpts=PTS-STARTPTS","-ar","22050","-ac","1",str(segment)],check=True)
         parts.append(segment)
     if not parts: return None
-    listing=folder/"concat.txt"; listing.write_text("".join(f"file '{p.resolve()}'\\n" for p in parts),encoding="utf-8")
+    listing=folder/"concat.txt"; listing.write_text("".join(f"file '{p.resolve()}'\n" for p in parts),encoding="utf-8")
     result=Path("output/narration.wav")
     subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(listing),"-c:a","pcm_s16le",str(result)],check=True)
     return result
