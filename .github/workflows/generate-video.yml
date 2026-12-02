@@ -8,6 +8,10 @@ on:
         required: false
         type: string
         default: ""
+  push:
+    branches: [main]
+    paths:
+      - "video/story.txt"
 
 permissions:
   contents: read
