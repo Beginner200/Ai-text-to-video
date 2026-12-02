@@ -108,7 +108,7 @@ if(rendering){$('scrub').value=playhead;$('timeLabel').textContent=fmt(playhead)
 }
 function tick(){if(playing||rendering){const dt=Math.min(.05,(performance.now()-startAt)/1000);startAt=performance.now();playhead+=dt;const sceneNow=sceneAt(playhead).index;if(sceneNow!==lastAudioScene)startSceneAudio(sceneNow);if(playhead>=total){playhead=total;playing=false;if(rendering)finishExport();if(audioEl)audioEl.pause();if(sceneAudioEl)sceneAudioEl.pause();}renderFrame(dt);updateLabels();}else renderFrame(0);raf=requestAnimationFrame(tick);}
 function ensureAudio(){if(!audioContext){audioContext=new (window.AudioContext||window.webkitAudioContext)();audioDest=audioContext.createMediaStreamDestination();}return audioContext;}
-function playSceneAudio(index){if(!$('voiceToggle').checked)return;const s=scenes[index];if(!s)return;
+function playSceneAudio(index){if(!$('voiceToggle').checked)return;const s=scenes[index];if(!s)return;if(rendering&&!s.audioUrl)return;
 if(sceneAudioEl){sceneAudioEl.pause();sceneAudioEl.currentTime=0;}if(sceneAudioSource){try{sceneAudioSource.disconnect();}catch(e){}sceneAudioSource=null;}
 if(s.audioUrl){try{const ac=ensureAudio();sceneAudioEl=new Audio(s.audioUrl);sceneAudioEl.preload='auto';sceneAudioSource=ac.createMediaElementSource(sceneAudioEl);sceneAudioSource.connect(audioDest);sceneAudioSource.connect(ac.destination);ac.resume();sceneAudioEl.play().catch(()=>{});return;}catch(e){console.warn('Scene audio playback issue',e);}}
 if('speechSynthesis'in window){speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(s.text);utter.rate=0.92;utter.pitch=1;utter.volume=0.9;speechSynthesis.speak(utter);}
