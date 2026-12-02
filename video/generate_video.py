@@ -11,12 +11,14 @@ import os
 import shutil
 import subprocess
 import textwrap
+import wave
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 WIDTH, HEIGHT, FPS = 960, 540, 24
-DEFAULT_DURATION = 4
+DEFAULT_DURATION = 5
+TONE_OPTIONS = {"calm":["-s","145","-p","42"],"excited":["-s","190","-p","68"],"sad":["-s","125","-p","32"],"dramatic":["-s","155","-p","25"],"neutral":["-s","165","-p","50"]}
 
 
 def font(size, bold=False):
@@ -49,67 +51,100 @@ def wrap_text(text, max_chars=42):
     return textwrap.wrap(str(text), width=max_chars, break_long_words=True)
 
 
-def draw_scene(frame_index, scene_index, scene, scene_frames):
-    image = Image.new("RGB", (WIDTH, HEIGHT))
-    pixels = image.load()
-    # Twilight gradient, subtly shifting with scene number.
+def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False):
+    s=scale; ink=(25,24,43); robe=(38,56,102); skin=(238,190,148); hair=(30,25,43)
+    draw.polygon([(cx-34*s,cy-12*s),(cx+34*s,cy-12*s),(cx+52*s,cy+92*s),(cx-52*s,cy+92*s)],fill=robe)
+    draw.rectangle((cx-10*s,cy-30*s,cx+10*s,cy-8*s),fill=skin)
+    draw.ellipse((cx-32*s,cy-92*s,cx+32*s,cy-28*s),fill=skin,outline=ink,width=max(1,int(2*s)))
+    draw.pieslice((cx-35*s,cy-100*s,cx+35*s,cy-32*s),180,360,fill=hair)
+    draw.polygon([(cx-30*s,cy-66*s),(cx-8*s,cy-82*s),(cx+2*s,cy-62*s),(cx+22*s,cy-78*s),(cx+30*s,cy-56*s)],fill=hair)
+    ey=cy-60*s
+    if side: draw.ellipse((cx+8*s,ey-3*s,cx+14*s,ey+4*s),fill=ink)
+    else:
+        for ex in (-13,13): draw.ellipse((cx+(ex-3)*s,ey-3*s,cx+(ex+3)*s,ey+4*s),fill=ink)
+    my=cy-43*s
+    if expression=="sad": draw.arc((cx-9*s,my-2*s,cx+9*s,my+10*s),190,350,fill=ink,width=max(1,int(2*s)))
+    elif expression=="surprised": draw.ellipse((cx-5*s,my-2*s,cx+5*s,my+8*s),outline=ink,width=max(1,int(2*s)))
+    elif expression=="determined": draw.line((cx-8*s,my+3*s,cx+8*s,my+1*s),fill=ink,width=max(1,int(2*s)))
+    else: draw.arc((cx-10*s,my-6*s,cx+10*s,my+7*s),10,170,fill=ink,width=max(1,int(2*s)))
+    draw.rectangle((cx-39*s,cy+17*s,cx+39*s,cy+25*s),fill=(231,185,99))
+    draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s),fill=robe,width=max(4,int(15*s)))
+    draw.line((cx+25*s,cy+4*s,cx+54*s,cy+28*s),fill=robe,width=max(4,int(15*s)))
+    draw.ellipse((cx-61*s,cy+34*s,cx-47*s,cy+48*s),fill=skin)
+    draw.ellipse((cx+47*s,cy+22*s,cx+61*s,cy+36*s),fill=skin)
+
+
+def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
+    image=Image.new("RGB",(WIDTH,HEIGHT)); pixels=image.load()
     for y in range(HEIGHT):
-        t = y / HEIGHT
-        top = (16 + scene_index * 8, 30 + scene_index * 5, 72 + scene_index * 3)
-        bottom = (105, 55 + scene_index * 7, 105)
-        color = tuple(int(top[c] * (1 - t) + bottom[c] * t) for c in range(3))
-        for x in range(WIDTH):
-            pixels[x, y] = color
-
-    draw = ImageDraw.Draw(image)
-    # Stars
+        t=y/HEIGHT; top=(16+scene_index*8,30+scene_index*5,72+scene_index*3); bottom=(105,55+scene_index*7,105)
+        color=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
+        for x in range(WIDTH): pixels[x,y]=color
+    draw=ImageDraw.Draw(image)
     for i in range(70):
-        x = (i * 137 + scene_index * 83) % WIDTH
-        y = (i * 71 + scene_index * 31) % 260
-        radius = 1 + (i % 3 == 0)
-        draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=(225, 231, 255))
-
-    # Moon
-    draw.ellipse((760, 58, 840, 138), fill=(245, 231, 190))
-    draw.ellipse((778, 45, 858, 125), fill=(25, 35, 78))
-
-    # Layered hills
-    draw.polygon([(0, 330), (150, 210), (300, 350), (470, 230), (680, 365), (830, 245), (960, 340), (960, 540), (0, 540)], fill=(43, 57, 105))
-    draw.polygon([(0, 405), (190, 310), (370, 420), (600, 300), (790, 420), (960, 320), (960, 540), (0, 540)], fill=(24, 40, 73))
-    draw.rectangle((0, 440, WIDTH, HEIGHT), fill=(16, 29, 48))
-
-    # Animated traveler silhouette, walking across the scene.
-    progress = frame_index / max(1, scene_frames - 1)
-    cx = int(110 + progress * 700)
-    cy = 405
-    bob = int(math.sin(frame_index * 0.35) * 3)
-    draw.ellipse((cx-17, cy-74+bob, cx+17, cy-40+bob), fill=(8, 12, 22))
-    draw.rounded_rectangle((cx-21, cy-42+bob, cx+21, cy+20+bob), radius=12, fill=(8, 12, 22))
-    stride = math.sin(frame_index * 0.45) * 18
-    draw.line((cx-8, cy+15+bob, cx-16+stride, cy+65), fill=(8, 12, 22), width=13)
-    draw.line((cx+8, cy+15+bob, cx+16-stride, cy+65), fill=(8, 12, 22), width=13)
-    draw.line((cx-14, cy-25+bob, cx-35-stride, cy+5), fill=(8, 12, 22), width=10)
-    draw.line((cx+14, cy-25+bob, cx+32+stride, cy+4), fill=(8, 12, 22), width=10)
-
-    # Story text panel
-    text = str(scene.get("text", "A new adventure begins."))
-    title = str(scene.get("title", f"Scene {scene_index + 1}"))
-    draw.rounded_rectangle((48, 32, 670, 190), radius=22, fill=(8, 13, 30), outline=(190, 185, 225), width=2)
-    draw.text((76, 52), title[:55], font=font(25, True), fill=(255, 220, 150))
-    lines = wrap_text(text, 48)[:4]
-    for idx, line in enumerate(lines):
-        draw.text((76, 96 + idx * 31), line, font=font(21), fill=(245, 245, 255))
+        x=(i*137+scene_index*83)%WIDTH; y=(i*71+scene_index*31)%260; r=1+(i%3==0)
+        draw.ellipse((x-r,y-r,x+r,y+r),fill=(225,231,255))
+    draw.ellipse((760,58,840,138),fill=(245,231,190)); draw.ellipse((778,45,858,125),fill=(25,35,78))
+    draw.polygon([(0,330),(150,210),(300,350),(470,230),(680,365),(830,245),(960,340),(960,540),(0,540)],fill=(43,57,105))
+    draw.polygon([(0,405),(190,310),(370,420),(600,300),(790,420),(960,320),(960,540),(0,540)],fill=(24,40,73))
+    draw.rectangle((0,440,WIDTH,HEIGHT),fill=(16,29,48))
+    progress=frame_index/max(1,scene_frames-1); bob=int(math.sin(frame_index*.35)*3)
+    camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
+    expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
+    if camera=="first-person":
+        draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
+        draw.polygon([(960,540),(850,430),(715,455),(640,540)],fill=(38,56,102))
+        draw.ellipse((430,300,530,400),outline=(245,205,125),width=5); draw.line((480,315,480,385),fill=(255,240,190),width=4)
+        draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
+    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression)
+    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True)
+    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression)
+    text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
+    draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
+    draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
+    for idx,line in enumerate(wrap_text(text,48)[:4]): draw.text((70,94+idx*31),line,font=font(21),fill=(245,245,255))
+    if message_mode:
+        draw.rounded_rectangle((220,440,740,510),radius=18,fill=(8,13,30),outline=(255,220,150),width=2)
+        draw.text((480,475),"A STORY TO REMEMBER",font=font(22,True),fill=(255,220,150),anchor="mm")
     return image
+
+
+def make_narration(scenes, tone, enabled):
+    if not enabled: return None
+    speaker=shutil.which("espeak-ng") or shutil.which("espeak")
+    if not speaker: print("Narration unavailable; espeak not installed."); return None
+    folder=Path("output/narration"); folder.mkdir(parents=True,exist_ok=True); parts=[]
+    for i,scene in enumerate(scenes):
+        spoken=str(scene.get("narration") or scene.get("text") or "").strip()
+        if not spoken: continue
+        wav=folder/f"voice_{i:03d}.wav"
+        subprocess.run([speaker,*TONE_OPTIONS.get(tone,TONE_OPTIONS["calm"]),"-w",str(wav),spoken[:1600]],check=True)
+        with wave.open(str(wav),"rb") as audio: seconds=audio.getnframes()/audio.getframerate()
+        scene["duration"]=max(float(scene.get("duration",DEFAULT_DURATION)),seconds+0.35)
+        segment=folder/f"segment_{i:03d}.wav"
+        subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(wav),"-af",f"apad,atrim=0:{scene['duration']},asetpts=PTS-STARTPTS","-ar","22050","-ac","1",str(segment)],check=True)
+        parts.append(segment)
+    if not parts: return None
+    listing=folder/"concat.txt"; listing.write_text("".join(f"file '{p.resolve()}'\\n" for p in parts),encoding="utf-8")
+    result=Path("output/narration.wav")
+    subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-f","concat","-safe","0","-i",str(listing),"-c:a","pcm_s16le",str(result)],check=True)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="output/story-video.mp4")
+    parser.add_argument("--message", default=os.environ.get("STORY_MESSAGE", ""))
+    parser.add_argument("--voice-tone", choices=sorted(TONE_OPTIONS), default=os.environ.get("VOICE_TONE", "calm"))
+    parser.add_argument("--narration", choices=["yes", "no"], default=os.environ.get("NARRATION", "yes"))
     args = parser.parse_args()
 
     scenes = read_scenes()
     if not scenes:
         raise SystemExit("No scenes found. Add story paragraphs to video/story.txt.")
+
+    message=args.message.strip()
+    if message: scenes.append({"title":"The Message","text":message,"narration":message,"duration":5,"expression":"hopeful","camera":"close","message_scene":True})
 
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -122,21 +157,20 @@ def main():
         shutil.rmtree(temp_dir)
     temp_dir.mkdir(parents=True)
 
+    narration=make_narration(scenes,args.voice_tone,args.narration=="yes")
     frame_number = 0
     for scene_index, scene in enumerate(scenes):
         duration = max(1, float(scene.get("duration", DEFAULT_DURATION)))
         scene_frames = int(duration * FPS)
         for local_frame in range(scene_frames):
-            frame = draw_scene(local_frame, scene_index, scene, scene_frames)
+            frame = draw_scene(local_frame, scene_index, scene, scene_frames, bool(scene.get("message_scene")))
             frame.save(temp_dir / f"frame_{frame_number:06d}.png", optimize=True)
             frame_number += 1
 
-    command = [
-        ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-        "-framerate", str(FPS), "-i", str(temp_dir / "frame_%06d.png"),
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
-        "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output),
-    ]
+    command = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS), "-i", str(temp_dir / "frame_%06d.png")]
+    if narration: command += ["-i", str(narration), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "128k"]
+    else: command += ["-an"]
+    command += ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)]
     subprocess.run(command, check=True)
     shutil.rmtree(temp_dir, ignore_errors=True)
     print(f"Video created: {output} ({frame_number / FPS:.1f} seconds)")
