@@ -83,13 +83,18 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
     draw.ellipse((cx+47*s,cy+22*s,cx+61*s,cy+36*s),fill=skin)
 
 
-def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
-    image=Image.new("RGB",(WIDTH,HEIGHT)); pixels=image.load()
-    for y in range(HEIGHT):
-        t=y/HEIGHT; top=(16+scene_index*8,30+scene_index*5,72+scene_index*3); bottom=(105,55+scene_index*7,105)
-        color=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
-        for x in range(WIDTH): pixels[x,y]=color
+_BACKGROUND_CACHE = {}
+
+def background_for_scene(scene_index):
+    if scene_index in _BACKGROUND_CACHE:
+        return _BACKGROUND_CACHE[scene_index]
+    image=Image.new("RGB",(WIDTH,HEIGHT))
     draw=ImageDraw.Draw(image)
+    top=(16+scene_index*8,30+scene_index*5,72+scene_index*3); bottom=(105,55+scene_index*7,105)
+    for y in range(HEIGHT):
+        t=y/HEIGHT
+        color=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
+        draw.line((0,y,WIDTH,y),fill=color)
     for i in range(70):
         x=(i*137+scene_index*83)%WIDTH; y=(i*71+scene_index*31)%260; r=1+(i%3==0)
         draw.ellipse((x-r,y-r,x+r,y+r),fill=(225,231,255))
@@ -97,6 +102,13 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     draw.polygon([(0,330),(150,210),(300,350),(470,230),(680,365),(830,245),(960,340),(960,540),(0,540)],fill=(43,57,105))
     draw.polygon([(0,405),(190,310),(370,420),(600,300),(790,420),(960,320),(960,540),(0,540)],fill=(24,40,73))
     draw.rectangle((0,440,WIDTH,HEIGHT),fill=(16,29,48))
+    _BACKGROUND_CACHE[scene_index]=image
+    return image
+
+
+def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
+    image=background_for_scene(scene_index).copy()
+    draw=ImageDraw.Draw(image)
     progress=frame_index/max(1,scene_frames-1); bob=int(math.sin(frame_index*.35)*3)
     camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
