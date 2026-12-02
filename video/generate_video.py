@@ -85,29 +85,71 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
 
 _BACKGROUND_CACHE = {}
 
-def background_for_scene(scene_index):
-    if scene_index in _BACKGROUND_CACHE:
-        return _BACKGROUND_CACHE[scene_index]
-    image=Image.new("RGB",(WIDTH,HEIGHT))
-    draw=ImageDraw.Draw(image)
-    top=(16+scene_index*8,30+scene_index*5,72+scene_index*3); bottom=(105,55+scene_index*7,105)
+def scene_theme(scene):
+    text=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
+    if any(word in text for word in ("doorway","door","portal","ancient")): return "portal"
+    if any(word in text for word in ("forest","woods","tree","light flickered")): return "forest"
+    if any(word in text for word in ("beyond","world","new beginning","magic")): return "wonder"
+    if any(word in text for word in ("sunrise","morning","brave choice","summit")): return "dawn"
+    return "mountain"
+
+
+def background_for_scene(scene_index, scene):
+    theme=scene_theme(scene)
+    key=(scene_index,theme)
+    if key in _BACKGROUND_CACHE: return _BACKGROUND_CACHE[key]
+    image=Image.new("RGB",(WIDTH,HEIGHT)); draw=ImageDraw.Draw(image)
+    palettes={
+        "mountain":((12,22,58),(92,56,112)),
+        "forest":((5,32,48),(23,76,67)),
+        "portal":((20,17,58),(78,37,112)),
+        "wonder":((27,61,112),(210,117,105)),
+        "dawn":((68,89,147),(244,165,111)),
+    }
+    top,bottom=palettes[theme]
     for y in range(HEIGHT):
         t=y/HEIGHT
         color=tuple(int(top[k]*(1-t)+bottom[k]*t) for k in range(3))
         draw.line((0,y,WIDTH,y),fill=color)
-    for i in range(70):
-        x=(i*137+scene_index*83)%WIDTH; y=(i*71+scene_index*31)%260; r=1+(i%3==0)
-        draw.ellipse((x-r,y-r,x+r,y+r),fill=(225,231,255))
-    draw.ellipse((760,58,840,138),fill=(245,231,190)); draw.ellipse((778,45,858,125),fill=(25,35,78))
-    draw.polygon([(0,330),(150,210),(300,350),(470,230),(680,365),(830,245),(960,340),(960,540),(0,540)],fill=(43,57,105))
-    draw.polygon([(0,405),(190,310),(370,420),(600,300),(790,420),(960,320),(960,540),(0,540)],fill=(24,40,73))
-    draw.rectangle((0,440,WIDTH,HEIGHT),fill=(16,29,48))
-    _BACKGROUND_CACHE[scene_index]=image
+    # Night sky and distant landscape are drawn once per scene and cached.
+    if theme in ("mountain","forest","portal"):
+        for i in range(75):
+            x=(i*137+scene_index*83)%WIDTH; y=(i*71+scene_index*31)%280; r=1+(i%3==0)
+            draw.ellipse((x-r,y-r,x+r,y+r),fill=(225,231,255))
+        draw.ellipse((760,58,840,138),fill=(245,231,190))
+        draw.ellipse((778,45,858,125),fill=(25,35,78))
+    if theme=="forest":
+        draw.polygon([(0,330),(130,190),(260,360),(420,170),(590,360),(760,190),(960,350),(960,540),(0,540)],fill=(12,48,55))
+        for x in range(-20,WIDTH,115):
+            draw.rectangle((x+38,290,x+58,490),fill=(20,37,43))
+            draw.polygon([(x,330),(x+48,205),(x+96,330)],fill=(13,64,60))
+            draw.polygon([(x+7,280),(x+48,160),(x+89,280)],fill=(17,79,68))
+        draw.rectangle((0,440,WIDTH,HEIGHT),fill=(12,32,37))
+    elif theme=="portal":
+        draw.polygon([(0,350),(170,230),(330,370),(500,210),(700,365),(860,240),(960,330),(960,540),(0,540)],fill=(39,42,93))
+        draw.polygon([(0,410),(210,315),(390,420),(620,300),(800,420),(960,320),(960,540),(0,540)],fill=(23,33,70))
+        draw.ellipse((370,165,590,405),outline=(98,218,255),width=16)
+        draw.ellipse((390,185,570,385),outline=(210,155,255),width=7)
+        draw.rectangle((0,440,WIDTH,HEIGHT),fill=(15,24,49))
+    elif theme=="wonder":
+        draw.ellipse((690,85,830,225),fill=(255,216,148))
+        draw.polygon([(0,360),(140,250),(310,370),(500,240),(700,370),(860,250),(960,340),(960,540),(0,540)],fill=(63,82,125))
+        draw.polygon([(0,425),(180,320),(370,430),(610,305),(800,430),(960,335),(960,540),(0,540)],fill=(44,64,100))
+        draw.rectangle((0,440,WIDTH,HEIGHT),fill=(37,50,78))
+    elif theme=="dawn":
+        draw.ellipse((700,210,850,360),fill=(255,218,155))
+        draw.polygon([(0,365),(160,250),(320,370),(520,230),(720,370),(860,270),(960,350),(960,540),(0,540)],fill=(100,91,130))
+        draw.polygon([(0,430),(200,320),(390,430),(610,310),(820,430),(960,340),(960,540),(0,540)],fill=(65,76,112))
+        draw.rectangle((0,440,WIDTH,HEIGHT),fill=(46,55,84))
+    else:
+        draw.polygon([(0,330),(150,210),(300,350),(470,230),(680,365),(830,245),(960,340),(960,540),(0,540)],fill=(43,57,105))
+        draw.polygon([(0,405),(190,310),(370,420),(600,300),(790,420),(960,320),(960,540),(0,540)],fill=(24,40,73))
+        draw.rectangle((0,440,WIDTH,HEIGHT),fill=(16,29,48))
+    _BACKGROUND_CACHE[key]=image
     return image
 
-
 def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
-    image=background_for_scene(scene_index).copy()
+    image=background_for_scene(scene_index, scene).copy()
     draw=ImageDraw.Draw(image)
     progress=frame_index/max(1,scene_frames-1); bob=int(math.sin(frame_index*.35)*3)
     camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
@@ -124,6 +166,17 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
     draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
     for idx,line in enumerate(wrap_text(text,48)[:4]): draw.text((70,94+idx*31),line,font=font(21),fill=(245,245,255))
+    # Small moving lights add life without rebuilding the detailed background.
+    if scene_theme(scene) in ("forest","portal","wonder"):
+        for particle in range(12):
+            px=(particle*83+frame_index*(1+particle%3)*2)%WIDTH
+            py=(particle*47+frame_index*(particle%2+1))%420
+            radius=2+(particle%3)
+            glow=(125,225,255) if scene_theme(scene)=="portal" else (255,218,137)
+            draw.ellipse((px-radius,py-radius,px+radius,py+radius),fill=glow)
+    if scene_theme(scene)=="portal":
+        pulse=4+int((math.sin(frame_index*.12)+1)*3)
+        draw.ellipse((370-pulse,165-pulse,590+pulse,405+pulse),outline=(105,225,255),width=2)
     if message_mode:
         draw.rounded_rectangle((220,440,740,510),radius=18,fill=(8,13,30),outline=(255,220,150),width=2)
         draw.text((480,475),"A STORY TO REMEMBER",font=font(22,True),fill=(255,220,150),anchor="mm")
