@@ -135,8 +135,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="output/story-video.mp4")
     parser.add_argument("--message", default=os.environ.get("STORY_MESSAGE", ""))
-    parser.add_argument("--voice-tone", choices=sorted(TONE_OPTIONS), default=os.environ.get("VOICE_TONE", "calm"))
-    parser.add_argument("--narration", choices=["yes", "no"], default=os.environ.get("NARRATION", "yes"))
+    parser.add_argument("--voice-tone", choices=sorted(TONE_OPTIONS), default=(os.environ.get("VOICE_TONE") or "calm"))
+    parser.add_argument("--narration", choices=["yes", "no"], default=(os.environ.get("NARRATION") or "yes"))
     args = parser.parse_args()
 
     scenes = read_scenes()
