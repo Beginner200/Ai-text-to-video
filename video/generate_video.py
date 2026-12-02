@@ -185,7 +185,7 @@ def main():
         scene_frames = int(duration * FPS)
         for local_frame in range(scene_frames):
             frame = draw_scene(local_frame, scene_index, scene, scene_frames, bool(scene.get("message_scene")))
-            frame.save(temp_dir / f"frame_{frame_number:06d}.png", optimize=True)
+            frame.save(temp_dir / f"frame_{frame_number:06d}.png")
             frame_number += 1
 
     command = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS), "-i", str(temp_dir / "frame_%06d.png")]
