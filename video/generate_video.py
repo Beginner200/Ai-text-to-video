@@ -313,6 +313,22 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     if message_mode:
         draw.rounded_rectangle((220,440,740,510),radius=18,fill=(8,13,30),outline=(255,220,150),width=2)
         draw.text((480,475),"A STORY TO REMEMBER",font=font(22,True),fill=(255,220,150),anchor="mm")
+
+    # Gentle cinematic camera movement: zooms build attention while a small pan
+    # follows the character in side shots. Crop bounds stay inside the frame.
+    zoom_start, zoom_end = {
+        "wide": (1.00, 1.07),
+        "side": (1.02, 1.12),
+        "close": (1.10, 1.18),
+        "first-person": (1.00, 1.05),
+    }.get(camera, (1.00, 1.07))
+    zoom = zoom_start + (zoom_end - zoom_start) * progress
+    crop_w, crop_h = int(WIDTH / zoom), int(HEIGHT / zoom)
+    pan_x = int((progress - 0.5) * 44) if camera == "side" else 0
+    center_x = max(crop_w // 2, min(WIDTH - crop_w // 2, WIDTH // 2 + pan_x))
+    left = center_x - crop_w // 2
+    top = (HEIGHT - crop_h) // 2
+    image = image.crop((left, top, left + crop_w, top + crop_h)).resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
     return image
 
 
