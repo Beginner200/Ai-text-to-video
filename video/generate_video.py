@@ -67,6 +67,21 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
     elif side: draw.ellipse((cx+8*s,ey-3*s,cx+14*s,ey+4*s),fill=ink)
     else:
         for ex in (-13,13): draw.ellipse((cx+(ex-3)*s,ey-3*s,cx+(ex+3)*s,ey+4*s),fill=ink)
+    # Brows and cheek color make emotional states legible even at medium shots.
+    brow_y=ey-12*s
+    if expression=="sad":
+        draw.line((cx-20*s,brow_y+3*s,cx-7*s,brow_y-2*s),fill=ink,width=max(1,int(3*s)))
+        draw.line((cx+7*s,brow_y-2*s,cx+20*s,brow_y+3*s),fill=ink,width=max(1,int(3*s)))
+        draw.ellipse((cx-25*s,cy-48*s,cx-17*s,cy-40*s),fill=(220,135,145))
+    elif expression=="surprised":
+        draw.arc((cx-23*s,brow_y-8*s,cx-5*s,brow_y+5*s),185,350,fill=ink,width=max(1,int(3*s)))
+        draw.arc((cx+5*s,brow_y-8*s,cx+23*s,brow_y+5*s),190,355,fill=ink,width=max(1,int(3*s)))
+    elif expression=="determined":
+        draw.line((cx-21*s,brow_y,cx-6*s,brow_y+4*s),fill=ink,width=max(1,int(3*s)))
+        draw.line((cx+6*s,brow_y+4*s,cx+21*s,brow_y),fill=ink,width=max(1,int(3*s)))
+    else:
+        draw.arc((cx-22*s,brow_y-7*s,cx-5*s,brow_y+5*s),190,345,fill=ink,width=max(1,int(2*s)))
+        draw.arc((cx+5*s,brow_y-7*s,cx+22*s,brow_y+5*s),195,350,fill=ink,width=max(1,int(2*s)))
     my=cy-43*s
     mouth_open = speaking and (frame % 8 in (2, 3, 4))
     if mouth_open:
@@ -356,6 +371,13 @@ def main():
         scene_frames = int(duration * FPS)
         for local_frame in range(scene_frames):
             frame = draw_scene(local_frame, scene_index, scene, scene_frames, bool(scene.get("message_scene")))
+            # Brief fade-in/fade-out transitions soften hard cuts between story scenes.
+            transition_frames=min(12,max(1,scene_frames//4))
+            edge=min(local_frame,scene_frames-1-local_frame)
+            if edge<transition_frames:
+                alpha=int(185*(1-edge/transition_frames))
+                fade=Image.new("RGB",(WIDTH,HEIGHT),(5,8,22))
+                frame=Image.blend(frame,fade,alpha/255)
             frame.save(temp_dir / f"frame_{frame_number:06d}.png")
             frame_number += 1
 
