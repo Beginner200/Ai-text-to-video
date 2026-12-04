@@ -29,6 +29,7 @@ on:
     branches: [main]
     paths:
       - "video/story.txt"
+      - "video/generate_video.py"
 
 permissions:
   contents: read
