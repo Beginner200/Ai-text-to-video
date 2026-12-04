@@ -215,6 +215,32 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         draw_dragon(draw, 640, 365+bob, frame_index, 1.25, carrying_star=("star" in scene_words))
     if "lantern" in scene_words and camera != "first-person":
         draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
+    # Story-specific visual actions: weather, a rune door opening, and the star's return.
+    if any(word in scene_words for word in ("storm","rain","swallowed")):
+        for drop in range(95):
+            rx=(drop*97+frame_index*13)%WIDTH
+            ry=(drop*53+frame_index*19)%HEIGHT
+            draw.line((rx,ry,rx-7,ry+17),fill=(150,190,220),width=1)
+    if any(word in scene_words for word in ("doorway","ancient symbol","door would")):
+        # A stone frame with two panels that part as the scene progresses.
+        open_amount=int((0.15+0.75*progress)*92) if any(word in scene_words for word in ("touch","stepped","open")) else 12
+        draw.rounded_rectangle((365,145,595,445),radius=24,outline=(177,153,226),width=13)
+        draw.rectangle((380,160,480-open_amount,440),fill=(67,61,111),outline=(220,196,255),width=4)
+        draw.rectangle((480+open_amount,160,580,440),fill=(67,61,111),outline=(220,196,255),width=4)
+        for yy in (205,285,365):
+            draw.ellipse((466,yy-5,474,yy+5),fill=(255,220,135))
+        if open_amount>45:
+            for ray in range(9):
+                xx=480+(ray-4)*22
+                draw.line((480,300,xx,160),fill=(255,225,155),width=2)
+    if "star" in scene_words and any(word in scene_words for word in ("lantern","placed","warm light")):
+        # Star now glows inside Mira's lantern to show the story's resolution.
+        points=[]
+        for i in range(10):
+            a=-math.pi/2+i*math.pi/5
+            r=18 if i%2==0 else 8
+            points.append((330+math.cos(a)*r,365+bob+math.sin(a)*r))
+        draw.polygon(points,fill=(255,218,104),outline=(255,250,205))
     text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
     draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
     draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
