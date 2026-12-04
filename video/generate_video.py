@@ -96,10 +96,17 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
         draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
         draw.ellipse((cx+47*s,cy+22*s-swing,cx+61*s,cy+36*s-swing),fill=skin)
     step=math.sin(frame*.22)*9*s
-    draw.line((cx-17*s,cy+84*s,cx-20*s+step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
-    draw.line((cx+17*s,cy+84*s,cx+20*s-step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
-    draw.ellipse((cx-29*s+step,cy+99*s,cx-12*s+step,cy+107*s),fill=(30,27,39))
-    draw.ellipse((cx+11*s-step,cy+99*s,cx+29*s-step,cy+107*s),fill=(30,27,39))
+    if gesture=="kneel":
+        # Folded legs and a lowered posture create a clear kneeling silhouette.
+        draw.line((cx-17*s,cy+82*s,cx-42*s,cy+103*s,cx-60*s,cy+103*s),fill=(38,38,55),width=max(4,int(9*s)),joint="curve")
+        draw.line((cx+17*s,cy+82*s,cx+42*s,cy+103*s,cx+60*s,cy+103*s),fill=(38,38,55),width=max(4,int(9*s)),joint="curve")
+        draw.ellipse((cx-67*s,cy+98*s,cx-48*s,cy+108*s),fill=(30,27,39))
+        draw.ellipse((cx+48*s,cy+98*s,cx+67*s,cy+108*s),fill=(30,27,39))
+    else:
+        draw.line((cx-17*s,cy+84*s,cx-20*s+step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
+        draw.line((cx+17*s,cy+84*s,cx+20*s-step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
+        draw.ellipse((cx-29*s+step,cy+99*s,cx-12*s+step,cy+107*s),fill=(30,27,39))
+        draw.ellipse((cx+11*s-step,cy+99*s,cx+29*s-step,cy+107*s),fill=(30,27,39))
 
 
 _BACKGROUND_CACHE = {}
@@ -215,8 +222,11 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
     scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
-    gesture="reach" if any(w in scene_words for w in ("touched","touch the","stepped forward","placed the star")) else ("wave" if any(w in scene_words for w in ("laughed","guiding","home")) else "walk")
-    if camera=="first-person":
+    reunion=any(w in scene_words for w in ("curled","shivering","laughed","placed the star"))
+    gesture="kneel" if reunion else ("reach" if any(w in scene_words for w in ("touched","touch the","stepped forward","placed the star")) else ("wave" if any(w in scene_words for w in ("laughed","guiding","home")) else "walk"))
+    if reunion:
+        draw_character(draw,650,365+bob,0.92,"hopeful",side=True,frame=frame_index,gesture="kneel")
+    elif camera=="first-person":
         draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
         draw.polygon([(960,540),(850,430),(715,455),(640,540)],fill=(38,56,102))
         draw.ellipse((430,300,530,400),outline=(245,205,125),width=5); draw.line((480,315,480,385),fill=(255,240,190),width=4)
@@ -224,8 +234,10 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index,gesture=gesture)
     elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index,gesture=gesture)
     else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index,gesture=gesture)
-    if "dragon" in scene_words:
-        draw_dragon(draw, 640, 365+bob+int(math.sin(frame_index*.28)*5), frame_index, 1.25, carrying_star=("star" in scene_words))
+    if "dragon" in scene_words or reunion:
+        dragon_x=445 if reunion else 640
+        dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
+        draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words))
     if "lantern" in scene_words and camera != "first-person":
         draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
