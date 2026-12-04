@@ -148,6 +148,47 @@ def background_for_scene(scene_index, scene):
     _BACKGROUND_CACHE[key]=image
     return image
 
+
+def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False):
+    """A small friendly dragon with gently flapping wings and a glowing star."""
+    flap = math.sin(frame * 0.22) * 12
+    s = scale
+    body = (78, 190, 166); belly = (167, 235, 196); ink = (24, 48, 66)
+    # Tail and body
+    draw.line((x-28*s,y+12*s,x-55*s,y+28*s,x-72*s,y+18*s), fill=body, width=max(3,int(9*s)), joint="curve")
+    draw.ellipse((x-38*s,y-8*s,x+34*s,y+38*s), fill=body, outline=ink, width=max(1,int(2*s)))
+    draw.ellipse((x-12*s,y+5*s,x+24*s,y+33*s), fill=belly)
+    # Wings flap between raised and lowered poses
+    draw.polygon([(x-12*s,y),(x-43*s,y-35*s-flap*s),(x-30*s,y+8*s)], fill=(93,165,220), outline=ink)
+    draw.polygon([(x+8*s,y),(x+40*s,y-34*s+flap*s),(x+25*s,y+10*s)], fill=(93,165,220), outline=ink)
+    # Head, snout, horns and eyes
+    draw.ellipse((x+18*s,y-35*s,x+66*s,y+10*s), fill=body, outline=ink, width=max(1,int(2*s)))
+    draw.ellipse((x+53*s,y-18*s,x+73*s,y-3*s), fill=body, outline=ink, width=max(1,int(2*s)))
+    draw.polygon([(x+28*s,y-31*s),(x+24*s,y-47*s),(x+41*s,y-33*s)], fill=(245,205,116), outline=ink)
+    draw.polygon([(x+49*s,y-30*s),(x+57*s,y-45*s),(x+61*s,y-25*s)], fill=(245,205,116), outline=ink)
+    draw.ellipse((x+48*s,y-24*s,x+54*s,y-18*s), fill=ink)
+    draw.ellipse((x+64*s,y-12*s,x+67*s,y-9*s), fill=(255,245,220))
+    # Feet
+    for fx in (x-20*s,x+18*s):
+        draw.ellipse((fx-7*s,y+29*s,fx+8*s,y+39*s), fill=(245,205,116), outline=ink)
+    if carrying_star:
+        points=[]
+        for i in range(10):
+            a=-math.pi/2+i*math.pi/5
+            r=(17 if i%2==0 else 8)*s
+            points.append((x+83*s+math.cos(a)*r,y-18*s+math.sin(a)*r))
+        draw.polygon(points, fill=(255,224,116), outline=(255,250,210))
+        draw.ellipse((x+67*s,y-35*s,x+99*s,y-3*s), outline=(255,224,116), width=max(1,int(2*s)))
+
+
+def draw_lantern(draw, x, y, frame=0, scale=1.0):
+    s=scale
+    glow=4+int((math.sin(frame*.18)+1)*3)
+    draw.ellipse((x-22*s-glow,y-25*s-glow,x+22*s+glow,y+25*s+glow), fill=(255,211,112))
+    draw.rounded_rectangle((x-13*s,y-19*s,x+13*s,y+19*s), radius=max(2,int(4*s)), fill=(255,235,166), outline=(116,78,44), width=max(1,int(2*s)))
+    draw.arc((x-10*s,y-31*s,x+10*s,y-9*s),180,360,fill=(245,205,116),width=max(2,int(3*s)))
+    draw.line((x-8*s,y+23*s,x+8*s,y+23*s),fill=(116,78,44),width=max(1,int(2*s)))
+
 def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
     image=background_for_scene(scene_index, scene).copy()
     draw=ImageDraw.Draw(image)
@@ -162,6 +203,11 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index)
     elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index)
     else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index)
+    scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
+    if "dragon" in scene_words:
+        draw_dragon(draw, 640, 365+bob, frame_index, 1.25, carrying_star=("star" in scene_words))
+    if "lantern" in scene_words and camera != "first-person":
+        draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
     text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
     draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
     draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
