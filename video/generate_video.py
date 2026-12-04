@@ -51,7 +51,7 @@ def wrap_text(text, max_chars=42):
     return textwrap.wrap(str(text), width=max_chars, break_long_words=True)
 
 
-def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=True):
+def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=True, gesture="walk"):
     s=scale; ink=(25,24,43); robe=(38,56,102); skin=(238,190,148); hair=(30,25,43)
     draw.polygon([(cx-34*s,cy-12*s),(cx+34*s,cy-12*s),(cx+52*s,cy+92*s),(cx-52*s,cy+92*s)],fill=robe)
     draw.rectangle((cx-10*s,cy-30*s,cx+10*s,cy-8*s),fill=skin)
@@ -77,12 +77,24 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
     elif expression=="determined": draw.line((cx-8*s,my+3*s,cx+8*s,my+1*s),fill=ink,width=max(1,int(2*s)))
     else: draw.arc((cx-10*s,my-6*s,cx+10*s,my+7*s),10,170,fill=ink,width=max(1,int(2*s)))
     draw.rectangle((cx-39*s,cy+17*s,cx+39*s,cy+25*s),fill=(231,185,99))
-    # Alternating arm swing and visible steps make travel scenes feel alive.
+    # Expressive acting poses override the normal walking arm swing.
     swing=math.sin(frame*.22)*13*s
-    draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
-    draw.line((cx+25*s,cy+4*s,cx+54*s,cy+28*s-swing),fill=robe,width=max(4,int(15*s)))
-    draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
-    draw.ellipse((cx+47*s,cy+22*s-swing,cx+61*s,cy+36*s-swing),fill=skin)
+    if gesture=="reach":
+        draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+62*s,cy-58*s),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
+        draw.ellipse((cx+55*s,cy-66*s,cx+69*s,cy-52*s),fill=skin)
+    elif gesture=="wave":
+        wave=math.sin(frame*.32)*8*s
+        draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+58*s,cy-45*s+wave),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx+51*s,cy-56*s+wave,cx+65*s,cy-42*s+wave),fill=skin)
+        draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
+    else:
+        draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+54*s,cy+28*s-swing),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
+        draw.ellipse((cx+47*s,cy+22*s-swing,cx+61*s,cy+36*s-swing),fill=skin)
     step=math.sin(frame*.22)*9*s
     draw.line((cx-17*s,cy+84*s,cx-20*s+step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
     draw.line((cx+17*s,cy+84*s,cx+20*s-step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
@@ -202,17 +214,18 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     progress=frame_index/max(1,scene_frames-1); bob=int(math.sin(frame_index*.35)*3)
     camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
+    scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
+    gesture="reach" if any(w in scene_words for w in ("touched","touch the","stepped forward","placed the star")) else ("wave" if any(w in scene_words for w in ("laughed","guiding","home")) else "walk")
     if camera=="first-person":
         draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
         draw.polygon([(960,540),(850,430),(715,455),(640,540)],fill=(38,56,102))
         draw.ellipse((430,300,530,400),outline=(245,205,125),width=5); draw.line((480,315,480,385),fill=(255,240,190),width=4)
         draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
-    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index)
-    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index)
-    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index)
-    scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
+    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index,gesture=gesture)
+    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index,gesture=gesture)
+    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index,gesture=gesture)
     if "dragon" in scene_words:
-        draw_dragon(draw, 640, 365+bob, frame_index, 1.25, carrying_star=("star" in scene_words))
+        draw_dragon(draw, 640, 365+bob+int(math.sin(frame_index*.28)*5), frame_index, 1.25, carrying_star=("star" in scene_words))
     if "lantern" in scene_words and camera != "first-person":
         draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
