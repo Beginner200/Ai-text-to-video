@@ -77,10 +77,17 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
     elif expression=="determined": draw.line((cx-8*s,my+3*s,cx+8*s,my+1*s),fill=ink,width=max(1,int(2*s)))
     else: draw.arc((cx-10*s,my-6*s,cx+10*s,my+7*s),10,170,fill=ink,width=max(1,int(2*s)))
     draw.rectangle((cx-39*s,cy+17*s,cx+39*s,cy+25*s),fill=(231,185,99))
-    draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s),fill=robe,width=max(4,int(15*s)))
-    draw.line((cx+25*s,cy+4*s,cx+54*s,cy+28*s),fill=robe,width=max(4,int(15*s)))
-    draw.ellipse((cx-61*s,cy+34*s,cx-47*s,cy+48*s),fill=skin)
-    draw.ellipse((cx+47*s,cy+22*s,cx+61*s,cy+36*s),fill=skin)
+    # Alternating arm swing and visible steps make travel scenes feel alive.
+    swing=math.sin(frame*.22)*13*s
+    draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
+    draw.line((cx+25*s,cy+4*s,cx+54*s,cy+28*s-swing),fill=robe,width=max(4,int(15*s)))
+    draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
+    draw.ellipse((cx+47*s,cy+22*s-swing,cx+61*s,cy+36*s-swing),fill=skin)
+    step=math.sin(frame*.22)*9*s
+    draw.line((cx-17*s,cy+84*s,cx-20*s+step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
+    draw.line((cx+17*s,cy+84*s,cx+20*s-step,cy+104*s),fill=(38,38,55),width=max(3,int(7*s)))
+    draw.ellipse((cx-29*s+step,cy+99*s,cx-12*s+step,cy+107*s),fill=(30,27,39))
+    draw.ellipse((cx+11*s-step,cy+99*s,cx+29*s-step,cy+107*s),fill=(30,27,39))
 
 
 _BACKGROUND_CACHE = {}
