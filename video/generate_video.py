@@ -234,13 +234,27 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
                 xx=480+(ray-4)*22
                 draw.line((480,300,xx,160),fill=(255,225,155),width=2)
     if "star" in scene_words and any(word in scene_words for word in ("lantern","placed","warm light")):
-        # Star now glows inside Mira's lantern to show the story's resolution.
+        # Animate the lost star travelling from the dragon into Mira's lantern.
+        transfer = any(word in scene_words for word in ("placed","carrying","put"))
+        star_x = int(720 - 390*progress) if transfer else 330
+        star_y = int(345 - 18*math.sin(progress*math.pi)) + bob
         points=[]
         for i in range(10):
             a=-math.pi/2+i*math.pi/5
             r=18 if i%2==0 else 8
-            points.append((330+math.cos(a)*r,365+bob+math.sin(a)*r))
+            points.append((star_x+math.cos(a)*r,star_y+math.sin(a)*r))
         draw.polygon(points,fill=(255,218,104),outline=(255,250,205))
+        draw.ellipse((star_x-24,star_y-24,star_x+24,star_y+24),outline=(255,235,155),width=2)
+    if any(word in scene_words for word in ("laughed","happily","curl","home")):
+        # A joyful reaction: floating hearts and sparkles around the reunited friends.
+        for k in range(4):
+            hx=650+int(math.sin(frame_index*.08+k*1.6)*22)
+            hy=285-k*34-int((frame_index*.7+k*9)%18)
+            draw.text((hx,hy),"♥",font=font(23,True),fill=(255,164,190))
+        for k in range(6):
+            sx=575+(k*37)%150
+            sy=260+int(math.sin(frame_index*.1+k)*15)
+            draw.ellipse((sx-3,sy-3,sx+3,sy+3),fill=(255,225,142))
     text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
     draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
     draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
