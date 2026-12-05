@@ -355,15 +355,26 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
                 xx=480+(ray-4)*22
                 draw.line((480,300,xx,160),fill=(255,225,155),width=2)
     if "star" in scene_words and any(word in scene_words for word in ("lantern","placed","warm light")):
-        # Animate the lost star travelling from the dragon into Mira's lantern.
+        # Time the handoff: the star leaves the dragon, arcs toward the lantern,
+        # then settles and glows there for the remainder of the scene.
         transfer = any(word in scene_words for word in ("placed","carrying","put"))
-        star_x = int(720 - 390*progress) if transfer else 330
-        star_y = int(345 - 18*math.sin(progress*math.pi)) + bob
+        if transfer:
+            handoff = max(0.0, min(1.0, (progress - 0.22) / 0.62))
+            handoff = handoff * handoff * (3 - 2 * handoff)
+            start_x = dragon_x + 42
+            end_x = lantern_x + 12
+            star_x = int(start_x + (end_x - start_x) * handoff)
+            start_y = dragon_y - 26
+            end_y = 350 + bob
+            star_y = int(start_y + (end_y - start_y) * handoff - 34 * math.sin(math.pi * handoff))
+        else:
+            star_x, star_y = lantern_x + 12, 350 + bob
         points=[]
         for i in range(10):
             a=-math.pi/2+i*math.pi/5
             r=18 if i%2==0 else 8
             points.append((star_x+math.cos(a)*r,star_y+math.sin(a)*r))
+        draw.ellipse((star_x-31,star_y-31,star_x+31,star_y+31),fill=(255,225,130,70))
         draw.polygon(points,fill=(255,218,104),outline=(255,250,205))
         draw.ellipse((star_x-24,star_y-24,star_x+24,star_y+24),outline=(255,235,155),width=2)
     if any(word in scene_words for word in ("laughed","happily","curl","home")):
