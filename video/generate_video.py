@@ -190,8 +190,8 @@ def background_for_scene(scene_index, scene):
     return image
 
 
-def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False):
-    """A small friendly dragon with gently flapping wings and a glowing star."""
+def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression="happy", speaking=False):
+    """A friendly dragon with expressive eyes, blinking, and emotion-matched mouth shapes."""
     flap = math.sin(frame * 0.22) * 12
     s = scale
     body = (78, 190, 166); belly = (167, 235, 196); ink = (24, 48, 66)
@@ -207,8 +207,27 @@ def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False):
     draw.ellipse((x+53*s,y-18*s,x+73*s,y-3*s), fill=body, outline=ink, width=max(1,int(2*s)))
     draw.polygon([(x+28*s,y-31*s),(x+24*s,y-47*s),(x+41*s,y-33*s)], fill=(245,205,116), outline=ink)
     draw.polygon([(x+49*s,y-30*s),(x+57*s,y-45*s),(x+61*s,y-25*s)], fill=(245,205,116), outline=ink)
-    draw.ellipse((x+48*s,y-24*s,x+54*s,y-18*s), fill=ink)
-    draw.ellipse((x+64*s,y-12*s,x+67*s,y-9*s), fill=(255,245,220))
+    blink = (frame % 91) in range(0, 4)
+    if blink:
+        draw.line((x+47*s,y-20*s,x+56*s,y-20*s),fill=ink,width=max(1,int(2*s)))
+    else:
+        draw.ellipse((x+48*s,y-25*s,x+56*s,y-16*s), fill=ink)
+        draw.ellipse((x+50*s,y-24*s,x+53*s,y-21*s), fill=(255,250,230))
+    # Brows and mouth make the dragon react to the current story beat.
+    if expression == "surprised":
+        draw.arc((x+45*s,y-36*s,x+59*s,y-25*s),190,350,fill=ink,width=max(1,int(2*s)))
+    elif expression == "sad":
+        draw.line((x+46*s,y-31*s,x+55*s,y-34*s),fill=ink,width=max(1,int(2*s)))
+    else:
+        draw.arc((x+45*s,y-34*s,x+59*s,y-25*s),190,345,fill=ink,width=max(1,int(2*s)))
+    if speaking and frame % 9 in (2,3,4):
+        draw.ellipse((x+54*s,y-8*s,x+65*s,y+1*s),fill=(37,42,56))
+    elif expression == "sad":
+        draw.arc((x+54*s,y-8*s,x+66*s,y+2*s),190,350,fill=ink,width=max(1,int(2*s)))
+    elif expression == "surprised":
+        draw.ellipse((x+56*s,y-9*s,x+64*s,y-1*s),outline=ink,width=max(1,int(2*s)))
+    else:
+        draw.arc((x+53*s,y-12*s,x+68*s,y-1*s),10,165,fill=ink,width=max(1,int(2*s)))
     # Feet
     for fx in (x-20*s,x+18*s):
         draw.ellipse((fx-7*s,y+29*s,fx+8*s,y+39*s), fill=(245,205,116), outline=ink)
@@ -252,7 +271,9 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     if "dragon" in scene_words or reunion:
         dragon_x=445 if reunion else 640
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
-        draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words))
+        dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
+        dragon_speaking = any(w in scene_words for w in ("said","whispered","laughed","called"))
+        draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words), expression=dragon_expression, speaking=dragon_speaking)
     if "lantern" in scene_words and camera != "first-person":
         draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
