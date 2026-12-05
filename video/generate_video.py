@@ -303,23 +303,39 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         gesture="wave"
     else:
         gesture="walk"
+    # Choreograph encounters across the frame: both characters approach one another.
+    encounter = any(w in scene_words for w in ("dragon","found","shivering","placed the star","lost star"))
     if reunion:
-        draw_character(draw,650,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel")
+        character_x = int(690 - 55 * progress)
+        dragon_x = int(405 + 65 * progress)
+        draw_character(draw,character_x,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel")
     elif camera=="first-person":
+        character_x = 480
         draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
         draw.polygon([(960,540),(850,430),(715,455),(640,540)],fill=(38,56,102))
         draw.ellipse((430,300,530,400),outline=(245,205,125),width=5); draw.line((480,315,480,385),fill=(255,240,190),width=4)
         draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
-    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
-    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture)
-    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
+    elif camera=="close":
+        character_x = 480
+        draw_character(draw,character_x,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
+    elif encounter:
+        character_x = int(250 + 175 * progress)
+        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture)
+    elif camera=="side":
+        character_x = int(210+progress*540)
+        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture)
+    else:
+        character_x = int(180+progress*600)
+        draw_character(draw,character_x,380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
     if "dragon" in scene_words or reunion:
-        dragon_x=445 if reunion else 640
+        if not reunion:
+            dragon_x = int(735 - 125 * progress) if encounter else 640
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
         dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
         draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words), expression=dragon_expression, speaking=dragon_speaking, look_direction=("left" if reunion else ("right" if "lantern" in scene_words else "forward")))
     if "lantern" in scene_words and camera != "first-person":
-        draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
+        lantern_x = max(115, min(650, character_x - 145))
+        draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
     if any(word in scene_words for word in ("storm","rain","swallowed")):
         for drop in range(95):
