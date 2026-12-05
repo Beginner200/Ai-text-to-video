@@ -552,6 +552,25 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     return image
 
 
+def scene_voice_tone(scene, fallback="calm"):
+    """Choose a gentle acting tone per scene; explicit scene settings take priority."""
+    requested = str(scene.get("voice_tone", "")).lower().strip()
+    if requested in TONE_OPTIONS:
+        return requested
+    words = (str(scene.get("title", "")) + " " +
+             str(scene.get("text", "")) + " " +
+             str(scene.get("narration", ""))).lower()
+    if any(w in words for w in ("shivering", "afraid", "worried", "lost", "dark forest", "storm", "rain")):
+        return "sad"
+    if any(w in words for w in ("thunder", "suddenly", "tumbled", "burst into light", "doorway burst")):
+        return "dramatic"
+    if any(w in words for w in ("bravery", "took a breath", "faced her fear", "stepped forward", "ancient symbol")):
+        return "dramatic"
+    if any(w in words for w in ("laughed", "warm light", "guiding", "home", "never went out", "cheered")):
+        return "excited"
+    return fallback if fallback in TONE_OPTIONS else "calm"
+
+
 def make_narration(scenes, tone, enabled):
     for scene in scenes:
         scene["speech_duration"] = 0.0
@@ -563,7 +582,8 @@ def make_narration(scenes, tone, enabled):
         spoken=str(scene.get("narration") or scene.get("text") or "").strip()
         if not spoken: continue
         wav=folder/f"voice_{i:03d}.wav"
-        subprocess.run([speaker,*TONE_OPTIONS.get(tone,TONE_OPTIONS["calm"]),"-w",str(wav),spoken[:1600]],check=True)
+        acting_tone = scene_voice_tone(scene, tone)
+        subprocess.run([speaker,*TONE_OPTIONS[acting_tone],"-w",str(wav),spoken[:1600]],check=True)
         with wave.open(str(wav),"rb") as audio: seconds=audio.getnframes()/audio.getframerate()
         scene["speech_duration"] = seconds
         scene["duration"]=max(float(scene.get("duration",DEFAULT_DURATION)),seconds+0.35)
