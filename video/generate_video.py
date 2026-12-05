@@ -100,6 +100,28 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
         draw.line((cx+25*s,cy+4*s,cx+62*s,cy-58*s),fill=robe,width=max(4,int(15*s)))
         draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
         draw.ellipse((cx+55*s,cy-66*s,cx+69*s,cy-52*s),fill=skin)
+    elif gesture=="celebrate":
+        lift=math.sin(frame*.24)*4*s
+        draw.line((cx-25*s,cy+4*s,cx-58*s,cy-47*s-lift),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+58*s,cy-47*s-lift),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx-65*s,cy-55*s-lift,cx-51*s,cy-41*s-lift),fill=skin)
+        draw.ellipse((cx+51*s,cy-55*s-lift,cx+65*s,cy-41*s-lift),fill=skin)
+    elif gesture=="comfort":
+        draw.line((cx-25*s,cy+4*s,cx-55*s,cy+35*s+swing),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+62*s,cy-5*s),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx+55*s,cy-12*s,cx+69*s,cy+2*s),fill=skin)
+        draw.ellipse((cx-62*s,cy+29*s+swing,cx-48*s,cy+43*s+swing),fill=skin)
+    elif gesture=="point":
+        point_bob=math.sin(frame*.18)*3*s
+        draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+69*s,cy-42*s+point_bob),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx+63*s,cy-49*s+point_bob,cx+77*s,cy-35*s+point_bob),fill=skin)
+        draw.ellipse((cx-61*s,cy+34*s+swing,cx-47*s,cy+48*s+swing),fill=skin)
+    elif gesture=="flinch":
+        draw.line((cx-25*s,cy+4*s,cx-39*s,cy-36*s),fill=robe,width=max(4,int(15*s)))
+        draw.line((cx+25*s,cy+4*s,cx+39*s,cy-36*s),fill=robe,width=max(4,int(15*s)))
+        draw.ellipse((cx-46*s,cy-44*s,cx-32*s,cy-30*s),fill=skin)
+        draw.ellipse((cx+32*s,cy-44*s,cx+46*s,cy-30*s),fill=skin)
     elif gesture=="wave":
         wave=math.sin(frame*.32)*8*s
         draw.line((cx-25*s,cy+4*s,cx-54*s,cy+40*s+swing),fill=robe,width=max(4,int(15*s)))
@@ -264,7 +286,23 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     dragon_speaking = speech_active and any(w in scene_words for w in ("said","whispered","laughed","called"))
     character_speaking = speech_active and not dragon_speaking
     reunion=any(w in scene_words for w in ("curled","shivering","laughed","placed the star"))
-    gesture="kneel" if reunion else ("reach" if any(w in scene_words for w in ("touched","touch the","stepped forward","placed the star")) else ("wave" if any(w in scene_words for w in ("laughed","guiding","home")) else "walk"))
+    # Choose readable full-body acting from the story beat, not just a walking loop.
+    if reunion:
+        gesture="kneel"
+    elif any(w in scene_words for w in ("celebrated","cheered","victory","finally safe","rejoiced")):
+        gesture="celebrate"
+    elif any(w in scene_words for w in ("comforted","reassured","held","gentle","don't be afraid")):
+        gesture="comfort"
+    elif any(w in scene_words for w in ("pointed","look over there","follow me","showed the way")):
+        gesture="point"
+    elif any(w in scene_words for w in ("startled","shocked","thunder","suddenly appeared","jumped back")):
+        gesture="flinch"
+    elif any(w in scene_words for w in ("touched","touch the","stepped forward","placed the star")):
+        gesture="reach"
+    elif any(w in scene_words for w in ("laughed","guiding","home","waved")):
+        gesture="wave"
+    else:
+        gesture="walk"
     if reunion:
         draw_character(draw,650,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel")
     elif camera=="first-person":
