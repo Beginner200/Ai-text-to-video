@@ -52,7 +52,7 @@ def wrap_text(text, max_chars=42):
     return textwrap.wrap(str(text), width=max_chars, break_long_words=True)
 
 
-def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=False, gesture="walk"):
+def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=False, gesture="walk", look_direction="forward"):
     s=scale; ink=(25,24,43); robe=(38,56,102); skin=(238,190,148); hair=(30,25,43)
     # Grounding shadow keeps the character visually connected to the scene.
     shadow_width = int(48 * s)
@@ -64,13 +64,14 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
     draw.polygon([(cx-30*s,cy-66*s),(cx-8*s,cy-82*s),(cx+2*s,cy-62*s),(cx+22*s,cy-78*s),(cx+30*s,cy-56*s)],fill=hair)
     ey=cy-60*s
     blink = (frame % 83) in range(0, 4)
+    gaze_shift = -3*s if look_direction == "left" else (3*s if look_direction == "right" else 0)
     if blink:
         if side: draw.line((cx+7*s,ey+1*s,cx+15*s,ey+1*s),fill=ink,width=max(1,int(2*s)))
         else:
             for ex in (-13,13): draw.line((cx+(ex-4)*s,ey+1*s,cx+(ex+4)*s,ey+1*s),fill=ink,width=max(1,int(2*s)))
-    elif side: draw.ellipse((cx+8*s,ey-3*s,cx+14*s,ey+4*s),fill=ink)
+    elif side: draw.ellipse((cx+8*s+gaze_shift,ey-3*s,cx+14*s+gaze_shift,ey+4*s),fill=ink)
     else:
-        for ex in (-13,13): draw.ellipse((cx+(ex-3)*s,ey-3*s,cx+(ex+3)*s,ey+4*s),fill=ink)
+        for ex in (-13,13): draw.ellipse((cx+(ex-3)*s+gaze_shift,ey-3*s,cx+(ex+3)*s+gaze_shift,ey+4*s),fill=ink)
     # Brows and cheek color make emotional states legible even at medium shots.
     brow_y=ey-12*s
     if expression=="sad":
@@ -337,7 +338,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     if reunion:
         character_x = int(690 - 55 * progress)
         dragon_x = int(405 + 65 * progress)
-        draw_character(draw,character_x,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel")
+        draw_character(draw,character_x,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel",look_direction="left")
     elif camera=="first-person":
         character_x = 480
         draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
@@ -346,16 +347,16 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
     elif camera=="close":
         character_x = 480
-        draw_character(draw,character_x,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
+        draw_character(draw,character_x,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "right")
     elif encounter:
         character_x = int(250 + 175 * progress)
-        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture)
+        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
     elif camera=="side":
         character_x = int(210+progress*540)
-        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture)
+        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
     else:
         character_x = int(180+progress*600)
-        draw_character(draw,character_x,380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
+        draw_character(draw,character_x,380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "forward")
     if "dragon" in scene_words or reunion:
         flight_beat = any(w in scene_words for w in ("spread through the clouds", "guiding every lost traveler", "soared into the sky"))
         if not reunion:
