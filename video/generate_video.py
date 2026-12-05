@@ -279,6 +279,34 @@ def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression=
         draw.ellipse((x+67*s,y-35*s,x+99*s,y-3*s), outline=(255,224,116), width=max(1,int(2*s)))
 
 
+def draw_bell(draw, x, y, frame=0, scale=1.0):
+    """A tiny floating bell with a gentle swing and visible sound ripples."""
+    s=scale
+    swing=math.sin(frame*.19)*7*s
+    bx=x+swing
+    pulse=0.5+0.5*math.sin(frame*.24)
+    glow=int(5+7*pulse)
+    draw.ellipse((bx-22*s-glow,y-22*s-glow,bx+22*s+glow,y+22*s+glow),
+                 outline=(255,219,135),width=max(1,int(2*s)))
+    draw.arc((bx-13*s,y-15*s,bx+13*s,y+14*s),180,360,
+             fill=(255,239,181),width=max(2,int(3*s)))
+    draw.polygon([(bx-13*s,y-5*s),(bx+13*s,y-5*s),
+                  (bx+17*s,y+12*s),(bx-17*s,y+12*s)],
+                 fill=(246,190,91),outline=(116,78,44))
+    draw.ellipse((bx-5*s,y+10*s,bx+5*s,y+19*s),fill=(255,221,139))
+    # Sound waves expand and fade in alternating beats.
+    for wave_index in range(2):
+        phase=(frame+wave_index*9)%34
+        radius=(13+phase*.65)*s
+        if phase<25:
+            draw.arc((bx-26*s-radius,y-17*s-radius,
+                      bx-26*s+radius,y-17*s+radius),285,75,
+                     fill=(255,224,150),width=max(1,int(2*s)))
+            draw.arc((bx+26*s-radius,y-17*s-radius,
+                      bx+26*s+radius,y-17*s+radius),105,255,
+                     fill=(255,224,150),width=max(1,int(2*s)))
+
+
 def draw_lantern(draw, x, y, frame=0, scale=1.0):
     s=scale
     # Layered warm halos pulse gently around the lantern.
@@ -388,6 +416,10 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
                 dragon_y -= int(4 * abs(math.sin(frame_index * 0.42)))
             dragon_carries_star = handoff_progress < 0.92
         draw_dragon(draw, dragon_x, dragon_y, dragon_frame, 1.05 if reunion else 1.25, carrying_star=dragon_carries_star, expression=dragon_expression, speaking=dragon_speaking, look_direction=dragon_gaze, flying=flight_beat or any(w in scene_words for w in ("flew","flying","soared","hovered","take flight")))
+    if "bell" in scene_words or "calling for help" in scene_words:
+        # The bell becomes a visible clue, matching the sound that draws Mira onward.
+        bell_y = 278 + int(math.sin(frame_index*.12)*7)
+        draw_bell(draw, 790, bell_y, frame_index, 1.0)
     if "lantern" in scene_words and camera != "first-person":
         lantern_x = max(115, min(650, character_x - 145))
         draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
