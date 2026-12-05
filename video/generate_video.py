@@ -324,6 +324,20 @@ def draw_lantern(draw, x, y, frame=0, scale=1.0):
     draw.arc((x-10*s,y-31*s,x+10*s,y-9*s),180,360,fill=(245,205,116),width=max(2,int(3*s)))
     draw.line((x-8*s,y+23*s,x+8*s,y+23*s),fill=(116,78,44),width=max(1,int(2*s)))
 
+def add_soft_glow(image, cx, cy, radius, color, frame=0):
+    """Composite a lightweight, pulsing radial light spill behind a practical light source."""
+    pulse = 0.94 + 0.06 * math.sin(frame * 0.16)
+    layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(layer)
+    # Broad, faint outer rings keep the effect atmospheric rather than a hard disc.
+    for ring in range(7, 0, -1):
+        r = int(radius * ring / 7 * pulse)
+        alpha = int((8 + (7-ring)*2) * (1.0 - ring/10))
+        glow_draw.ellipse((cx-r, cy-r, cx+r, cy+r),
+                          fill=(*color, max(2, alpha)))
+    return Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB")
+
+
 def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
     image=background_for_scene(scene_index, scene).copy()
     draw=ImageDraw.Draw(image)
@@ -423,6 +437,8 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     if "lantern" in scene_words and camera != "first-person":
         lantern_x = max(115, min(650, character_x - 145))
         draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
+        image = add_soft_glow(image, lantern_x, 365+bob, 112, (255, 174, 72), frame_index)
+        draw = ImageDraw.Draw(image)
     # A brief lightning flash gives storm scenes a visible dramatic beat.
     if any(word in scene_words for word in ("storm","thunder","lightning")):
         flash_phase = frame_index % 192
@@ -492,6 +508,8 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         draw.ellipse((star_x-31,star_y-31,star_x+31,star_y+31),fill=(255,225,130,70))
         draw.polygon(points,fill=(255,218,104),outline=(255,250,205))
         draw.ellipse((star_x-24,star_y-24,star_x+24,star_y+24),outline=(255,235,155),width=2)
+        image = add_soft_glow(image, star_x, star_y, 105, (255, 207, 100), frame_index)
+        draw = ImageDraw.Draw(image)
         for spark in range(8):
             angle = frame_index * 0.055 + spark * math.tau / 8
             radius = 39 + 5 * math.sin(frame_index * 0.12 + spark)
