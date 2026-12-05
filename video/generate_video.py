@@ -213,18 +213,24 @@ def background_for_scene(scene_index, scene):
     return image
 
 
-def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression="happy", speaking=False, look_direction="forward"):
+def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression="happy", speaking=False, look_direction="forward", flying=False):
     """A friendly dragon with expressive eyes, blinking, and emotion-matched mouth shapes."""
-    flap = math.sin(frame * 0.22) * 12
     s = scale
+    # Flight uses a wider wing stroke and buoyant vertical movement; grounded scenes keep a softer hover.
+    flap = math.sin(frame * (0.34 if flying else 0.22)) * (23 if flying else 12)
+    hover = math.sin(frame * (0.13 if flying else 0.075)) * (8 if flying else 2.5)
+    y += int(hover)
+    tail_sway = math.sin(frame * 0.16) * (13 if flying else 5)
     body = (78, 190, 166); belly = (167, 235, 196); ink = (24, 48, 66)
-    # Tail and body
-    draw.line((x-28*s,y+12*s,x-55*s,y+28*s,x-72*s,y+18*s), fill=body, width=max(3,int(9*s)), joint="curve")
+    # Tail follows the dragon's momentum with a soft delayed sway.
+    draw.line((x-28*s,y+12*s,x-55*s,y+28*s+tail_sway*s,x-72*s,y+18*s+tail_sway*s), fill=body, width=max(3,int(9*s)), joint="curve")
     draw.ellipse((x-38*s,y-8*s,x+34*s,y+38*s), fill=body, outline=ink, width=max(1,int(2*s)))
     draw.ellipse((x-12*s,y+5*s,x+24*s,y+33*s), fill=belly)
-    # Wings flap between raised and lowered poses
-    draw.polygon([(x-12*s,y),(x-43*s,y-35*s-flap*s),(x-30*s,y+8*s)], fill=(93,165,220), outline=ink)
-    draw.polygon([(x+8*s,y),(x+40*s,y-34*s+flap*s),(x+25*s,y+10*s)], fill=(93,165,220), outline=ink)
+    # Broad, animated wings: flight strokes open farther and fold closer on recovery.
+    wing_reach = 48 if flying else 43
+    wing_tip_y = -42 if flying else -35
+    draw.polygon([(x-12*s,y),(x-(wing_reach+8)*s,y+wing_tip_y*s-flap*s),(x-30*s,y+8*s),(x-19*s,y-8*s)], fill=(93,165,220), outline=ink)
+    draw.polygon([(x+8*s,y),(x+(wing_reach+8)*s,y+(wing_tip_y-2)*s+flap*s),(x+25*s,y+10*s),(x+17*s,y-8*s)], fill=(93,165,220), outline=ink)
     # The head subtly turns toward story action; eyes glance toward Mira or the star.
     turn = math.sin(frame * 0.045) * 4 + ({"left": -5, "right": 5}.get(look_direction, 0))
     hx = x + turn * s
@@ -254,9 +260,11 @@ def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression=
         draw.ellipse((hx+56*s,y-9*s,hx+64*s,y-1*s),outline=ink,width=max(1,int(2*s)))
     else:
         draw.arc((hx+53*s,y-12*s,hx+68*s,y-1*s),10,165,fill=ink,width=max(1,int(2*s)))
-    # Feet
+    # Feet tuck slightly during flight and relax while hovering near the ground.
+    foot_drop = 22 if flying else 29
     for fx in (x-20*s,x+18*s):
-        draw.ellipse((fx-7*s,y+29*s,fx+8*s,y+39*s), fill=(245,205,116), outline=ink)
+        tuck = math.sin(frame*.22)*2*s if flying else 0
+        draw.ellipse((fx-7*s,y+foot_drop*s+tuck,fx+8*s,y+(foot_drop+10)*s+tuck), fill=(245,205,116), outline=ink)
     if carrying_star:
         points=[]
         for i in range(10):
@@ -348,7 +356,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
                 dragon_frame += int(8 * math.sin(frame_index * 0.55))
                 dragon_y -= int(4 * abs(math.sin(frame_index * 0.42)))
             dragon_carries_star = handoff_progress < 0.92
-        draw_dragon(draw, dragon_x, dragon_y, dragon_frame, 1.05 if reunion else 1.25, carrying_star=dragon_carries_star, expression=dragon_expression, speaking=dragon_speaking, look_direction=dragon_gaze)
+        draw_dragon(draw, dragon_x, dragon_y, dragon_frame, 1.05 if reunion else 1.25, carrying_star=dragon_carries_star, expression=dragon_expression, speaking=dragon_speaking, look_direction=dragon_gaze, flying=any(w in scene_words for w in ("flew","flying","soared","hovered","take flight")))
     if "lantern" in scene_words and camera != "first-person":
         lantern_x = max(115, min(650, character_x - 145))
         draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
