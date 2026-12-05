@@ -299,7 +299,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     image=background_for_scene(scene_index, scene).copy()
     draw=ImageDraw.Draw(image)
     progress=frame_index/max(1,scene_frames-1); bob=int(math.sin(frame_index*.35)*3)
-    camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
+    camera=scene_camera(scene, scene_index)
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
     scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
     # Let the emotional language of each scene drive the character's face.
@@ -550,6 +550,25 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     top = max(0, min(HEIGHT - crop_h, (HEIGHT - crop_h) // 2 + shake // 2))
     image = image.crop((left, top, left + crop_w, top + crop_h)).resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
     return image
+
+
+def scene_camera(scene, scene_index):
+    """Pick a shot that supports the story beat unless the scene sets one explicitly."""
+    requested = str(scene.get("camera", "")).lower().strip()
+    if requested in ("wide", "side", "close", "first-person"):
+        return requested
+    words = (str(scene.get("title", "")) + " " +
+             str(scene.get("text", "")) + " " +
+             str(scene.get("narration", ""))).lower()
+    if any(w in words for w in ("touched the ancient", "faced her fear", "took a breath", "whispered", "said")):
+        return "close"
+    if any(w in words for w in ("followed", "between towering trees", "pointing deeper", "walked", "journey")):
+        return "side"
+    if any(w in words for w in ("village", "spread through the clouds", "guiding every lost traveler", "never went out", "home")):
+        return "wide"
+    if any(w in words for w in ("heard a tiny bell", "your view", "calling for help")):
+        return "first-person"
+    return ("wide", "side", "close", "first-person")[scene_index % 4]
 
 
 def scene_voice_tone(scene, fallback="calm"):
