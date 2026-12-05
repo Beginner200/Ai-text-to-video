@@ -832,7 +832,7 @@ def main():
     command = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS), "-i", str(temp_dir / "frame_%06d.png")]
     if narration:
         command += ["-i", str(narration), "-i", str(ambient),
-                    "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=2:weights='1 0.16'[aout]",
+                    "-filter_complex", "[2:a][1:a]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=420[ducked];[1:a][ducked]amix=inputs=2:duration=longest:dropout_transition=2:weights='1 0.42',alimiter=limit=0.92[aout]",
                     "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "160k"]
     else:
         command += ["-i", str(ambient), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k"]
