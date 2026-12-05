@@ -545,7 +545,9 @@ def make_ambient_audio(duration, scenes):
         # Fade soundtrack in and out to avoid abrupt starts or endings.
         fade_in = min(1.0, t / 2.0)
         fade_out = min(1.0, max(0.0, (duration - t) / 2.5))
-        value = (pad * 0.035 * swell + bell * 0.035) * fade_in * fade_out
+        # Mix the scene-specific effects into the soundtrack as well as the music.
+        # Keep them subtle so the narration remains easy to understand.
+        value = (pad * 0.035 * swell + bell * 0.035 + effect) * fade_in * fade_out
         samples.append(max(-32767, min(32767, int(value * 32767))))
     path = Path("output/ambient-music.wav")
     with wave.open(str(path), "wb") as audio:
