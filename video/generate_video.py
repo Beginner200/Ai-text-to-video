@@ -591,20 +591,29 @@ def main():
 
     narration=make_narration(scenes,args.voice_tone,args.narration=="yes")
     frame_number = 0
+    previous_scene_frame = None
     for scene_index, scene in enumerate(scenes):
         duration = max(1, float(scene.get("duration", DEFAULT_DURATION)))
         scene_frames = int(duration * FPS)
+        transition_frames = min(18, max(1, scene_frames // 4))
+        last_scene_frame = None
         for local_frame in range(scene_frames):
             frame = draw_scene(local_frame, scene_index, scene, scene_frames, bool(scene.get("message_scene")))
-            # Brief fade-in/fade-out transitions soften hard cuts between story scenes.
-            transition_frames=min(12,max(1,scene_frames//4))
-            edge=min(local_frame,scene_frames-1-local_frame)
-            if edge<transition_frames:
-                alpha=int(185*(1-edge/transition_frames))
-                fade=Image.new("RGB",(WIDTH,HEIGHT),(5,8,22))
-                frame=Image.blend(frame,fade,alpha/255)
+            last_scene_frame = frame.copy()
+            # Blend scenes together instead of fading to black at every cut.
+            if previous_scene_frame is not None and local_frame < transition_frames:
+                alpha = (local_frame + 1) / transition_frames
+                frame = Image.blend(previous_scene_frame, frame, alpha)
+            elif scene_index == 0 and local_frame < transition_frames:
+                alpha = (local_frame + 1) / transition_frames
+                frame = Image.blend(Image.new("RGB", (WIDTH, HEIGHT), (5, 8, 22)), frame, alpha)
+            # A short final fade gives the ending a deliberate finish.
+            if scene_index == len(scenes) - 1 and local_frame >= scene_frames - transition_frames:
+                alpha = (scene_frames - local_frame) / transition_frames
+                frame = Image.blend(frame, Image.new("RGB", (WIDTH, HEIGHT), (5, 8, 22)), alpha)
             frame.save(temp_dir / f"frame_{frame_number:06d}.png")
             frame_number += 1
+        previous_scene_frame = last_scene_frame
 
     total_duration = frame_number / FPS
     ambient = make_ambient_audio(total_duration, scenes)
