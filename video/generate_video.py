@@ -336,9 +336,15 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         character_x = int(180+progress*600)
         draw_character(draw,character_x,380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
     if "dragon" in scene_words or reunion:
+        flight_beat = any(w in scene_words for w in ("spread through the clouds", "guiding every lost traveler", "soared into the sky"))
         if not reunion:
             dragon_x = int(735 - 125 * progress) if encounter else 640
+            if flight_beat:
+                # After the star is restored, the dragon makes a gentle rising glide.
+                dragon_x += int(105 * progress)
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
+        if flight_beat:
+            dragon_y -= int(92 * progress)
         transfer_scene = "star" in scene_words and any(w in scene_words for w in ("placed","carrying","put"))
         handoff_progress = max(0.0, min(1.0, (progress - 0.22) / 0.62)) if transfer_scene else 0.0
         dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
@@ -356,7 +362,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
                 dragon_frame += int(8 * math.sin(frame_index * 0.55))
                 dragon_y -= int(4 * abs(math.sin(frame_index * 0.42)))
             dragon_carries_star = handoff_progress < 0.92
-        draw_dragon(draw, dragon_x, dragon_y, dragon_frame, 1.05 if reunion else 1.25, carrying_star=dragon_carries_star, expression=dragon_expression, speaking=dragon_speaking, look_direction=dragon_gaze, flying=any(w in scene_words for w in ("flew","flying","soared","hovered","take flight")))
+        draw_dragon(draw, dragon_x, dragon_y, dragon_frame, 1.05 if reunion else 1.25, carrying_star=dragon_carries_star, expression=dragon_expression, speaking=dragon_speaking, look_direction=dragon_gaze, flying=flight_beat or any(w in scene_words for w in ("flew","flying","soared","hovered","take flight")))
     if "lantern" in scene_words and camera != "first-person":
         lantern_x = max(115, min(650, character_x - 145))
         draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
