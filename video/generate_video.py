@@ -400,9 +400,14 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         for yy in (205,285,365):
             draw.ellipse((466,yy-5,474,yy+5),fill=(255,220,135))
         if open_amount>45:
-            for ray in range(9):
-                xx=480+(ray-4)*22
-                draw.line((480,300,xx,160),fill=(255,225,155),width=2)
+            ray_pulse = 0.72 + 0.28 * math.sin(frame_index * 0.19)
+            for ray in range(11):
+                xx=480+(ray-5)*25
+                ray_width = 2 if ray % 2 else 3
+                ray_color = (255, int(210 + 35 * ray_pulse), int(145 + 70 * ray_pulse))
+                draw.line((480,300,xx,145),fill=ray_color,width=ray_width)
+            halo = int(8 + 5 * math.sin(frame_index * 0.22))
+            draw.ellipse((450-halo,270-halo,510+halo,330+halo),outline=(255,238,180),width=3)
     if "star" in scene_words and any(word in scene_words for word in ("lantern","placed","warm light")):
         # Time the handoff: the star leaves the dragon, arcs toward the lantern,
         # then settles and glows there for the remainder of the scene.
@@ -423,9 +428,19 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
             a=-math.pi/2+i*math.pi/5
             r=18 if i%2==0 else 8
             points.append((star_x+math.cos(a)*r,star_y+math.sin(a)*r))
+        star_pulse = 0.5 + 0.5 * math.sin(frame_index * 0.24)
+        halo_radius = int(27 + 9 * star_pulse)
+        draw.ellipse((star_x-halo_radius,star_y-halo_radius,star_x+halo_radius,star_y+halo_radius),outline=(255,225,130),width=3)
         draw.ellipse((star_x-31,star_y-31,star_x+31,star_y+31),fill=(255,225,130,70))
         draw.polygon(points,fill=(255,218,104),outline=(255,250,205))
         draw.ellipse((star_x-24,star_y-24,star_x+24,star_y+24),outline=(255,235,155),width=2)
+        for spark in range(8):
+            angle = frame_index * 0.055 + spark * math.tau / 8
+            radius = 39 + 5 * math.sin(frame_index * 0.12 + spark)
+            sx = int(star_x + math.cos(angle) * radius)
+            sy = int(star_y + math.sin(angle) * radius)
+            spark_size = 2 + (spark % 2)
+            draw.ellipse((sx-spark_size,sy-spark_size,sx+spark_size,sy+spark_size),fill=(255,247,190))
     if any(word in scene_words for word in ("laughed","happily","curl","home")):
         # A joyful reaction: floating hearts and sparkles around the reunited friends.
         for k in range(4):
@@ -437,7 +452,11 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
             sy=260+int(math.sin(frame_index*.1+k)*15)
             draw.ellipse((sx-3,sy-3,sx+3,sy+3),fill=(255,225,142))
     text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
-    draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30),outline=(190,185,225),width=2)
+    card = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    card_draw = ImageDraw.Draw(card)
+    card_draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30,205),outline=(190,185,225,210),width=2)
+    image = Image.alpha_composite(image.convert("RGBA"), card).convert("RGB")
+    draw = ImageDraw.Draw(image)
     draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
     for idx,line in enumerate(wrap_text(text,48)[:4]): draw.text((70,94+idx*31),line,font=font(21),fill=(245,245,255))
     # Small moving lights add life without rebuilding the detailed background.
@@ -465,10 +484,16 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     }.get(camera, (1.00, 1.07))
     zoom = zoom_start + (zoom_end - zoom_start) * progress
     crop_w, crop_h = int(WIDTH / zoom), int(HEIGHT / zoom)
-    pan_x = int((progress - 0.5) * 44) if camera == "side" else 0
-    center_x = max(crop_w // 2, min(WIDTH - crop_w // 2, WIDTH // 2 + pan_x))
+    pan_x = int((progress - 0.5) * 58) if camera == "side" else 0
+    shake = 0
+    if any(w in scene_words for w in ("storm", "thunder", "lightning")):
+        shake = int(3 * math.sin(frame_index * 1.7))
+    if any(w in scene_words for w in ("burst into light", "doorway burst", "opened")):
+        impact = max(0.0, 1.0 - progress * 5.5)
+        shake += int(7 * impact * math.sin(frame_index * 2.8))
+    center_x = max(crop_w // 2, min(WIDTH - crop_w // 2, WIDTH // 2 + pan_x + shake))
     left = center_x - crop_w // 2
-    top = (HEIGHT - crop_h) // 2
+    top = max(0, min(HEIGHT - crop_h, (HEIGHT - crop_h) // 2 + shake // 2))
     image = image.crop((left, top, left + crop_w, top + crop_h)).resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
     return image
 
