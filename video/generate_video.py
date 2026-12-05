@@ -579,8 +579,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         draw.rounded_rectangle((350,414,610,448),radius=14,fill=(8,13,30),outline=(255,220,150),width=2)
         draw.text((480,431),"A STORY TO REMEMBER",font=font(16,True),fill=(255,220,150),anchor="mm")
 
-    # Word-timed karaoke captions follow the narration, helping viewers connect
-    # each spoken beat to the character acting on screen.
+    # Word-timed karaoke captions wrap into two centered lines when needed.
     spoken_caption = str(scene.get("narration") or scene.get("text") or "").strip()
     speech_seconds = float(scene.get("speech_duration", 0.0))
     if spoken_caption and speech_seconds > 0:
@@ -591,24 +590,38 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         visible_words = caption_words[group_start:group_start + 7]
         caption_font = font(20, True)
         gap = 10
-        widths = [draw.textbbox((0, 0), word, font=caption_font)[2] for word in visible_words]
-        total_width = sum(widths) + gap * (len(widths) - 1)
-        panel_left = max(24, (WIDTH - total_width) // 2 - 22)
-        panel_right = min(WIDTH - 24, panel_left + total_width + 44)
-        draw.rounded_rectangle((panel_left, 462, panel_right, 520), radius=17,
-                               fill=(5, 9, 22), outline=(125, 145, 185), width=2)
-        cursor_x = (WIDTH - total_width) // 2
-        for offset, (word, word_width) in enumerate(zip(visible_words, widths)):
-            word_index = group_start + offset
-            if word_index == active_word:
-                draw.rounded_rectangle((cursor_x - 5, 477, cursor_x + word_width + 5, 505),
-                                       radius=7, fill=(112, 83, 39))
-                color = (255, 226, 145)
+        max_line_width = WIDTH - 112
+        lines = []
+        current_line = []
+        current_width = 0
+        for word_offset, word in enumerate(visible_words):
+            word_width = draw.textbbox((0, 0), word, font=caption_font)[2]
+            needed = word_width if not current_line else word_width + gap
+            if current_line and current_width + needed > max_line_width and len(lines) < 1:
+                lines.append(current_line)
+                current_line = [(word, word_width, group_start + word_offset)]
+                current_width = word_width
             else:
-                color = (239, 243, 255)
-            draw.text((cursor_x, 479), word, font=caption_font, fill=color)
-            cursor_x += word_width + gap
-
+                current_line.append((word, word_width, group_start + word_offset))
+                current_width += needed
+        if current_line:
+            lines.append(current_line)
+        panel_top = 448 if len(lines) > 1 else 462
+        draw.rounded_rectangle((30, panel_top, WIDTH - 30, 530), radius=17,
+                               fill=(5, 9, 22), outline=(125, 145, 185), width=2)
+        for line_index, line_words in enumerate(lines[:2]):
+            line_width = sum(item[1] for item in line_words) + gap * (len(line_words) - 1)
+            cursor_x = (WIDTH - line_width) // 2
+            y = 458 + line_index * 34
+            for word, word_width, word_index in line_words:
+                if word_index == active_word:
+                    draw.rounded_rectangle((cursor_x - 5, y - 3, cursor_x + word_width + 5, y + 25),
+                                           radius=7, fill=(112, 83, 39))
+                    color = (255, 226, 145)
+                else:
+                    color = (239, 243, 255)
+                draw.text((cursor_x, y), word, font=caption_font, fill=color)
+                cursor_x += word_width + gap
     # Gentle cinematic camera movement: zooms build attention while a small pan
     # follows the character in side shots. Crop bounds stay inside the frame.
     zoom_start, zoom_end = {
