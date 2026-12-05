@@ -150,6 +150,32 @@ def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, fr
         draw.ellipse((cx-29*s+step,cy+99*s,cx-12*s+step,cy+107*s),fill=(30,27,39))
         draw.ellipse((cx+11*s-step,cy+99*s,cx+29*s-step,cy+107*s),fill=(30,27,39))
 
+    # Finished-cartoon character pass: costume seams, highlights, facial accents,
+    # articulated cuffs and boots give the simple shapes a designed animation look.
+    line_w=max(1,int(2.2*s))
+    draw.arc((cx-29*s,cy-88*s,cx+29*s,cy-31*s),205,330,fill=(255,222,190),width=max(1,int(2*s)))
+    draw.ellipse((cx-24*s,cy-49*s,cx-18*s,cy-43*s),fill=(247,160,151))
+    draw.ellipse((cx+18*s,cy-49*s,cx+24*s,cy-43*s),fill=(247,160,151))
+    draw.ellipse((cx-3*s,cy-48*s,cx+1*s,cy-44*s),fill=(190,119,91))
+    # A layered fringe and small hair glint make the head silhouette more intentional.
+    draw.arc((cx-31*s,cy-99*s,cx+31*s,cy-52*s),190,330,fill=(92,78,105),width=max(1,int(3*s)))
+    draw.line((cx-17*s,cy-89*s,cx-8*s,cy-94*s),fill=(118,103,130),width=max(1,int(2*s)))
+    # Tailored tunic details and a warm collar.
+    draw.line((cx-23*s,cy-7*s,cx,cy+9*s,cx+23*s,cy-7*s),fill=(113,147,191),width=max(1,int(3*s)),joint="curve")
+    draw.line((cx,cy+11*s,cx,cy+82*s),fill=(76,101,145),width=max(1,int(2*s)))
+    draw.line((cx-38*s,cy+31*s,cx-31*s,cy+79*s),fill=(91,119,160),width=max(1,int(2*s)))
+    draw.line((cx+38*s,cy+31*s,cx+31*s,cy+79*s),fill=(91,119,160),width=max(1,int(2*s)))
+    draw.rounded_rectangle((cx-7*s,cy+17*s,cx+7*s,cy+25*s),radius=max(1,int(2*s)),fill=(255,220,139),outline=(108,75,48),width=1)
+    # Small articulated knees, boot cuffs and toe highlights.
+    for leg_x in (cx-19*s,cx+19*s):
+        draw.ellipse((leg_x-4*s,cy+91*s,leg_x+4*s,cy+99*s),fill=(70,74,102))
+    for shoe_x in (cx-21*s+step,cx+21*s-step):
+        draw.arc((shoe_x-13*s,cy+99*s,shoe_x+13*s,cy+111*s),185,350,fill=(111,105,139),width=max(1,int(2*s)))
+    # Gentle breathing and anticipation are visible even in a held pose.
+    if gesture not in ("kneel","flinch"):
+        breath=int(math.sin(frame*.12)*1.5*s)
+        draw.line((cx-12*s,cy+42*s+breath,cx+12*s,cy+42*s+breath),fill=(126,151,184),width=1)
+
 
 _BACKGROUND_CACHE = {}
 
@@ -230,16 +256,30 @@ def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression=
     draw.line((x-28*s,y+12*s,x-55*s,y+28*s+tail_sway*s,x-72*s,y+18*s+tail_sway*s), fill=body, width=max(3,int(9*s)), joint="curve")
     draw.ellipse((x-38*s,y-8*s,x+34*s,y+38*s), fill=body, outline=ink, width=max(1,int(2*s)))
     draw.ellipse((x-12*s,y+5*s,x+24*s,y+33*s), fill=belly)
+    # Rounded belly plates and tiny scale freckles add a hand-inked cartoon finish.
+    for plate in range(3):
+        py=y+11*s+plate*7*s
+        draw.arc((x-8*s,py-5*s,x+22*s,py+7*s),5,175,fill=(105,190,160),width=max(1,int(1.5*s)))
+    for dot_x,dot_y in ((-25,-1),(-18,8),(-30,15),(4,-3)):
+        draw.ellipse((x+dot_x*s,y+dot_y*s,x+(dot_x+3)*s,y+(dot_y+3)*s),fill=(126,218,184))
     # Broad, animated wings: flight strokes open farther and fold closer on recovery.
     wing_reach = 48 if flying else 43
     wing_tip_y = -42 if flying else -35
     draw.polygon([(x-12*s,y),(x-(wing_reach+8)*s,y+wing_tip_y*s-flap*s),(x-30*s,y+8*s),(x-19*s,y-8*s)], fill=(93,165,220), outline=ink)
     draw.polygon([(x+8*s,y),(x+(wing_reach+8)*s,y+(wing_tip_y-2)*s+flap*s),(x+25*s,y+10*s),(x+17*s,y-8*s)], fill=(93,165,220), outline=ink)
+    # Wing membrane ribs stay attached to the moving wings, like traditional cel animation.
+    draw.line((x-13*s,y-1*s,x-(wing_reach+5)*s,y+wing_tip_y*s-flap*s),fill=(50,116,166),width=max(1,int(2*s)))
+    draw.line((x+10*s,y-1*s,x+(wing_reach+5)*s,y+(wing_tip_y-2)*s+flap*s),fill=(50,116,166),width=max(1,int(2*s)))
     # The head subtly turns toward story action; eyes glance toward Mira or the star.
     turn = math.sin(frame * 0.045) * 4 + ({"left": -5, "right": 5}.get(look_direction, 0))
     hx = x + turn * s
     draw.ellipse((hx+18*s,y-35*s,hx+66*s,y+10*s), fill=body, outline=ink, width=max(1,int(2*s)))
     draw.ellipse((hx+53*s,y-18*s,hx+73*s,y-3*s), fill=body, outline=ink, width=max(1,int(2*s)))
+    # Muzzle highlight, nostrils and cheek blush make the dragon read as a mascot.
+    draw.ellipse((hx+57*s,y-14*s,hx+68*s,y-5*s),fill=(124,218,190))
+    draw.ellipse((hx+65*s,y-13*s,hx+68*s,y-10*s),fill=ink)
+    draw.ellipse((hx+58*s,y-14*s,hx+61*s,y-11*s),fill=ink)
+    draw.ellipse((hx+35*s,y-7*s,hx+45*s,y+1*s),fill=(117,205,177))
     draw.polygon([(hx+28*s,y-31*s),(hx+24*s,y-47*s),(hx+41*s,y-33*s)], fill=(245,205,116), outline=ink)
     draw.polygon([(hx+49*s,y-30*s),(hx+57*s,y-45*s),(hx+61*s,y-25*s)], fill=(245,205,116), outline=ink)
     blink = (frame % 91) in range(0, 4)
@@ -344,7 +384,9 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     progress=frame_index/max(1,scene_frames-1)
     # Ease character travel so arrivals and departures feel less mechanical.
     motion_progress=progress*progress*(3-2*progress)
-    bob=int(math.sin(frame_index*.35)*3)
+    # More readable squash-and-stretch rhythm: a soft settle, then a buoyant rise.
+    bob=int(math.sin(frame_index*.31)*5)
+    acting_breath=1.0+0.018*math.sin(frame_index*.16)
     camera=scene_camera(scene, scene_index)
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
     scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
@@ -403,7 +445,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     if reunion:
         character_x = int(690 - 55 * motion_progress)
         dragon_x = int(405 + 65 * motion_progress)
-        draw_character(draw,character_x,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel",look_direction="left")
+        draw_character(draw,character_x,365+bob,0.92*acting_breath,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel",look_direction="left")
     elif camera=="first-person":
         character_x = 480
         draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
@@ -412,16 +454,16 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
     elif camera=="close":
         character_x = 480
-        draw_character(draw,character_x,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "right")
+        draw_character(draw,character_x,365+bob,1.65*acting_breath,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "right")
     elif encounter:
         character_x = int(250 + 175 * motion_progress)
-        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
+        draw_character(draw,character_x,375+bob,1.15*acting_breath,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
     elif camera=="side":
         character_x = int(210+motion_progress*540)
-        draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
+        draw_character(draw,character_x,375+bob,1.15*acting_breath,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
     else:
         character_x = int(180+motion_progress*600)
-        draw_character(draw,character_x,380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "forward")
+        draw_character(draw,character_x,380+bob,1.0*acting_breath,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "forward")
     if "dragon" in scene_words or reunion:
         flight_beat = any(w in scene_words for w in ("spread through the clouds", "guiding every lost traveler", "soared into the sky"))
         if not reunion:
@@ -555,13 +597,15 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
             sy=260+int(math.sin(frame_index*.1+k)*15)
             draw.ellipse((sx-3,sy-3,sx+3,sy+3),fill=(255,225,142))
     text=str(scene.get("text","A new adventure begins.")); title=str(scene.get("title","THE MESSAGE" if message_mode else f"Scene {scene_index+1}"))
-    card = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
-    card_draw = ImageDraw.Draw(card)
-    card_draw.rounded_rectangle((42,32,700,190),radius=22,fill=(8,13,30,205),outline=(190,185,225,210),width=2)
-    image = Image.alpha_composite(image.convert("RGBA"), card).convert("RGB")
+    # Replace the oversized explanatory panel with a compact cinematic scene slug.
+    # The narration and karaoke subtitles carry the story; the artwork gets the frame.
+    slug = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    slug_draw = ImageDraw.Draw(slug)
+    slug_draw.rounded_rectangle((34,28,310,72),radius=18,fill=(7,12,28,178),outline=(218,195,151,190),width=2)
+    slug_draw.ellipse((48,42,62,56),fill=(255,211,125))
+    slug_draw.text((76,37),title[:27].upper(),font=font(17,True),fill=(255,229,178))
+    image = Image.alpha_composite(image.convert("RGBA"), slug).convert("RGB")
     draw = ImageDraw.Draw(image)
-    draw.text((70,50),title[:55],font=font(25,True),fill=(255,220,150))
-    for idx,line in enumerate(wrap_text(text,48)[:4]): draw.text((70,94+idx*31),line,font=font(21),fill=(245,245,255))
     # Small moving lights add life without rebuilding the detailed background.
     if scene_theme(scene) in ("forest","portal","wonder"):
         for particle in range(16):
