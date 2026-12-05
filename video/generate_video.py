@@ -331,8 +331,24 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         if not reunion:
             dragon_x = int(735 - 125 * progress) if encounter else 640
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
+        transfer_scene = "star" in scene_words and any(w in scene_words for w in ("placed","carrying","put"))
+        handoff_progress = max(0.0, min(1.0, (progress - 0.22) / 0.62)) if transfer_scene else 0.0
         dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
-        draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words), expression=dragon_expression, speaking=dragon_speaking, look_direction=("left" if reunion else ("right" if "lantern" in scene_words else "forward")))
+        dragon_frame = frame_index
+        dragon_gaze = "left" if reunion else ("right" if "lantern" in scene_words else "forward")
+        dragon_carries_star = "star" in scene_words
+        if transfer_scene:
+            # The dragon follows the moving star, then turns to Mira and celebrates.
+            if handoff_progress < 0.92:
+                dragon_gaze = "left"
+                dragon_expression = "surprised" if handoff_progress > 0.08 else "sad"
+            else:
+                dragon_gaze = "left"
+                dragon_expression = "happy"
+                dragon_frame += int(8 * math.sin(frame_index * 0.55))
+                dragon_y -= int(4 * abs(math.sin(frame_index * 0.42)))
+            dragon_carries_star = handoff_progress < 0.92
+        draw_dragon(draw, dragon_x, dragon_y, dragon_frame, 1.05 if reunion else 1.25, carrying_star=dragon_carries_star, expression=dragon_expression, speaking=dragon_speaking, look_direction=dragon_gaze)
     if "lantern" in scene_words and camera != "first-person":
         lantern_x = max(115, min(650, character_x - 145))
         draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
