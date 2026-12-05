@@ -299,7 +299,10 @@ def draw_lantern(draw, x, y, frame=0, scale=1.0):
 def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False):
     image=background_for_scene(scene_index, scene).copy()
     draw=ImageDraw.Draw(image)
-    progress=frame_index/max(1,scene_frames-1); bob=int(math.sin(frame_index*.35)*3)
+    progress=frame_index/max(1,scene_frames-1)
+    # Ease character travel so arrivals and departures feel less mechanical.
+    motion_progress=progress*progress*(3-2*progress)
+    bob=int(math.sin(frame_index*.35)*3)
     camera=scene_camera(scene, scene_index)
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
     scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
@@ -336,8 +339,8 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     # Choreograph encounters across the frame: both characters approach one another.
     encounter = any(w in scene_words for w in ("dragon","found","shivering","placed the star","lost star"))
     if reunion:
-        character_x = int(690 - 55 * progress)
-        dragon_x = int(405 + 65 * progress)
+        character_x = int(690 - 55 * motion_progress)
+        dragon_x = int(405 + 65 * motion_progress)
         draw_character(draw,character_x,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel",look_direction="left")
     elif camera=="first-person":
         character_x = 480
@@ -349,21 +352,21 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         character_x = 480
         draw_character(draw,character_x,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "right")
     elif encounter:
-        character_x = int(250 + 175 * progress)
+        character_x = int(250 + 175 * motion_progress)
         draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
     elif camera=="side":
-        character_x = int(210+progress*540)
+        character_x = int(210+motion_progress*540)
         draw_character(draw,character_x,375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture,look_direction="right")
     else:
-        character_x = int(180+progress*600)
+        character_x = int(180+motion_progress*600)
         draw_character(draw,character_x,380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture,look_direction="left" if "lantern" in scene_words else "forward")
     if "dragon" in scene_words or reunion:
         flight_beat = any(w in scene_words for w in ("spread through the clouds", "guiding every lost traveler", "soared into the sky"))
         if not reunion:
-            dragon_x = int(735 - 125 * progress) if encounter else 640
+            dragon_x = int(735 - 125 * motion_progress) if encounter else 640
             if flight_beat:
                 # After the star is restored, the dragon makes a gentle rising glide.
-                dragon_x += int(105 * progress)
+                dragon_x += int(105 * motion_progress)
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
         if flight_beat:
             dragon_y -= int(92 * progress)
@@ -539,7 +542,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     }.get(camera, (1.00, 1.07))
     zoom = zoom_start + (zoom_end - zoom_start) * progress
     crop_w, crop_h = int(WIDTH / zoom), int(HEIGHT / zoom)
-    pan_x = int((progress - 0.5) * 58) if camera == "side" else 0
+    pan_x = int((motion_progress - 0.5) * 58) if camera == "side" else 0
     shake = 0
     if any(w in scene_words for w in ("storm", "thunder", "lightning")):
         shake = int(3 * math.sin(frame_index * 1.7))
