@@ -54,6 +54,9 @@ def wrap_text(text, max_chars=42):
 
 def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=False, gesture="walk"):
     s=scale; ink=(25,24,43); robe=(38,56,102); skin=(238,190,148); hair=(30,25,43)
+    # Grounding shadow keeps the character visually connected to the scene.
+    shadow_width = int(48 * s)
+    draw.ellipse((cx-shadow_width, cy+98*s, cx+shadow_width, cy+113*s), fill=(24,31,49))
     draw.polygon([(cx-34*s,cy-12*s),(cx+34*s,cy-12*s),(cx+52*s,cy+92*s),(cx-52*s,cy+92*s)],fill=robe)
     draw.rectangle((cx-10*s,cy-30*s,cx+10*s,cy-8*s),fill=skin)
     draw.ellipse((cx-32*s,cy-92*s,cx+32*s,cy-28*s),fill=skin,outline=ink,width=max(1,int(2*s)))
@@ -299,6 +302,15 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
     scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
+    # Let the emotional language of each scene drive the character's face.
+    if any(w in scene_words for w in ("shivering","afraid","worried","lost","dark forest","storm")):
+        expression = "sad"
+    if any(w in scene_words for w in ("startled","thunder","tumbled","suddenly")):
+        expression = "surprised"
+    if any(w in scene_words for w in ("bravery","took a breath","stepped forward","faced her fear","touched")):
+        expression = "determined"
+    if any(w in scene_words for w in ("laughed","warm light","guiding","home","never went out")):
+        expression = "hopeful"
     speech_active = frame_index / FPS < float(scene.get("speech_duration", 0.0))
     dragon_speaking = speech_active and any(w in scene_words for w in ("said","whispered","laughed","called"))
     character_speaking = speech_active and not dragon_speaking
@@ -387,10 +399,20 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
             draw.line(bolt, fill=(255, 255, 238), width=3, joint="curve")
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
     if any(word in scene_words for word in ("storm","rain","swallowed")):
-        for drop in range(95):
-            rx=(drop*97+frame_index*13)%WIDTH
-            ry=(drop*53+frame_index*19)%HEIGHT
-            draw.line((rx,ry,rx-7,ry+17),fill=(150,190,220),width=1)
+        # Layered rain at different speeds creates depth instead of a flat pattern.
+        for drop in range(125):
+            speed = 8 + (drop % 4) * 4
+            rx=(drop*97+frame_index*speed)%WIDTH
+            ry=(drop*53+frame_index*(speed+5))%HEIGHT
+            length = 10 + (drop % 3) * 5
+            rain_color = (115,155,198) if drop % 3 else (175,205,230)
+            draw.line((rx,ry,rx-5,ry+length),fill=rain_color,width=1 if drop % 3 else 2)
+        # Small ground splashes add a sense of wet weather near the bottom edge.
+        for splash in range(18):
+            sx=(splash*59+frame_index*7)%WIDTH
+            sy=HEIGHT-18-(splash%4)*7
+            if (frame_index+splash*3)%17 < 5:
+                draw.arc((sx-5,sy-3,sx+5,sy+3),180,350,fill=(145,185,218),width=1)
     if any(word in scene_words for word in ("doorway","ancient symbol","door would")):
         # A stone frame with two panels that part as the scene progresses.
         open_amount=int((0.15+0.75*progress)*92) if any(word in scene_words for word in ("touch","stepped","open")) else 12
@@ -461,11 +483,13 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     for idx,line in enumerate(wrap_text(text,48)[:4]): draw.text((70,94+idx*31),line,font=font(21),fill=(245,245,255))
     # Small moving lights add life without rebuilding the detailed background.
     if scene_theme(scene) in ("forest","portal","wonder"):
-        for particle in range(12):
+        for particle in range(16):
             px=(particle*83+frame_index*(1+particle%3)*2)%WIDTH
-            py=(particle*47+frame_index*(particle%2+1))%420
-            radius=2+(particle%3)
+            py=(particle*47+int(math.sin(frame_index*.035+particle)*12)+frame_index*(particle%2+1))%420
+            pulse = 0.55 + 0.45 * math.sin(frame_index*.16 + particle*1.7)
+            radius=2+(particle%3)+int(pulse*2)
             glow=(125,225,255) if scene_theme(scene)=="portal" else (255,218,137)
+            draw.ellipse((px-radius*2,py-radius*2,px+radius*2,py+radius*2),outline=glow,width=1)
             draw.ellipse((px-radius,py-radius,px+radius,py+radius),fill=glow)
     if scene_theme(scene)=="portal":
         pulse=4+int((math.sin(frame_index*.12)+1)*3)
