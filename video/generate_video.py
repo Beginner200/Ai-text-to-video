@@ -5,6 +5,7 @@ Input: video/story.txt (blank-line-separated scenes) or video/scenes.json.
 Output: output/story-video.mp4
 """
 import argparse
+from array import array
 import json
 import math
 import os
@@ -375,6 +376,45 @@ def make_narration(scenes, tone, enabled):
     return result
 
 
+def make_ambient_audio(duration):
+    """Create a quiet, original fantasy-style musical bed with occasional chimes."""
+    sample_rate = 22050
+    total_samples = max(1, int(duration * sample_rate))
+    samples = array("h")
+    chord_progression = [
+        (196.00, 246.94, 293.66),  # G
+        (174.61, 220.00, 261.63),  # F
+        (146.83, 196.00, 246.94),  # D minor color
+        (164.81, 207.65, 246.94),  # E minor color
+    ]
+    for i in range(total_samples):
+        t = i / sample_rate
+        chord = chord_progression[int(t // 8) % len(chord_progression)]
+        # Soft, slowly breathing pad; low enough to keep speech clear.
+        pad = sum(math.sin(2 * math.pi * hz * t) for hz in chord) / 3
+        swell = 0.72 + 0.28 * math.sin(2 * math.pi * t / 9)
+        bell_phase = t % 6.0
+        bell = 0.0
+        if bell_phase < 1.4:
+            envelope = math.exp(-3.2 * bell_phase)
+            bell = envelope * (
+                math.sin(2 * math.pi * 587.33 * t)
+                + 0.45 * math.sin(2 * math.pi * 880.00 * t)
+            ) * 0.12
+        # Fade soundtrack in and out to avoid abrupt starts or endings.
+        fade_in = min(1.0, t / 2.0)
+        fade_out = min(1.0, max(0.0, (duration - t) / 2.5))
+        value = (pad * 0.035 * swell + bell * 0.035) * fade_in * fade_out
+        samples.append(max(-32767, min(32767, int(value * 32767))))
+    path = Path("output/ambient-music.wav")
+    with wave.open(str(path), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        audio.writeframes(samples.tobytes())
+    return path
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="output/story-video.mp4")
@@ -418,9 +458,15 @@ def main():
             frame.save(temp_dir / f"frame_{frame_number:06d}.png")
             frame_number += 1
 
+    total_duration = frame_number / FPS
+    ambient = make_ambient_audio(total_duration)
     command = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS), "-i", str(temp_dir / "frame_%06d.png")]
-    if narration: command += ["-i", str(narration), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "128k"]
-    else: command += ["-an"]
+    if narration:
+        command += ["-i", str(narration), "-i", str(ambient),
+                    "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=2:weights='1 0.16'[aout]",
+                    "-map", "0:v:0", "-map", "[aout]", "-c:a", "aac", "-b:a", "160k"]
+    else:
+        command += ["-i", str(ambient), "-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "160k"]
     command += ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)]
     subprocess.run(command, check=True)
     shutil.rmtree(temp_dir, ignore_errors=True)
