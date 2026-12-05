@@ -191,7 +191,7 @@ def background_for_scene(scene_index, scene):
     return image
 
 
-def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression="happy", speaking=False):
+def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression="happy", speaking=False, look_direction="forward"):
     """A friendly dragon with expressive eyes, blinking, and emotion-matched mouth shapes."""
     flap = math.sin(frame * 0.22) * 12
     s = scale
@@ -203,32 +203,35 @@ def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression=
     # Wings flap between raised and lowered poses
     draw.polygon([(x-12*s,y),(x-43*s,y-35*s-flap*s),(x-30*s,y+8*s)], fill=(93,165,220), outline=ink)
     draw.polygon([(x+8*s,y),(x+40*s,y-34*s+flap*s),(x+25*s,y+10*s)], fill=(93,165,220), outline=ink)
-    # Head, snout, horns and eyes
-    draw.ellipse((x+18*s,y-35*s,x+66*s,y+10*s), fill=body, outline=ink, width=max(1,int(2*s)))
-    draw.ellipse((x+53*s,y-18*s,x+73*s,y-3*s), fill=body, outline=ink, width=max(1,int(2*s)))
-    draw.polygon([(x+28*s,y-31*s),(x+24*s,y-47*s),(x+41*s,y-33*s)], fill=(245,205,116), outline=ink)
-    draw.polygon([(x+49*s,y-30*s),(x+57*s,y-45*s),(x+61*s,y-25*s)], fill=(245,205,116), outline=ink)
+    # The head subtly turns toward story action; eyes glance toward Mira or the star.
+    turn = math.sin(frame * 0.045) * 4 + ({"left": -5, "right": 5}.get(look_direction, 0))
+    hx = x + turn * s
+    draw.ellipse((hx+18*s,y-35*s,hx+66*s,y+10*s), fill=body, outline=ink, width=max(1,int(2*s)))
+    draw.ellipse((hx+53*s,y-18*s,hx+73*s,y-3*s), fill=body, outline=ink, width=max(1,int(2*s)))
+    draw.polygon([(hx+28*s,y-31*s),(hx+24*s,y-47*s),(hx+41*s,y-33*s)], fill=(245,205,116), outline=ink)
+    draw.polygon([(hx+49*s,y-30*s),(hx+57*s,y-45*s),(hx+61*s,y-25*s)], fill=(245,205,116), outline=ink)
     blink = (frame % 91) in range(0, 4)
+    eye_glance = {"left": -2*s, "right": 2*s}.get(look_direction, 0)
     if blink:
-        draw.line((x+47*s,y-20*s,x+56*s,y-20*s),fill=ink,width=max(1,int(2*s)))
+        draw.line((hx+47*s,y-20*s,hx+56*s,y-20*s),fill=ink,width=max(1,int(2*s)))
     else:
-        draw.ellipse((x+48*s,y-25*s,x+56*s,y-16*s), fill=ink)
-        draw.ellipse((x+50*s,y-24*s,x+53*s,y-21*s), fill=(255,250,230))
+        draw.ellipse((hx+48*s+eye_glance,y-25*s,hx+56*s+eye_glance,y-16*s), fill=ink)
+        draw.ellipse((hx+50*s+eye_glance,y-24*s,hx+53*s+eye_glance,y-21*s), fill=(255,250,230))
     # Brows and mouth make the dragon react to the current story beat.
     if expression == "surprised":
-        draw.arc((x+45*s,y-36*s,x+59*s,y-25*s),190,350,fill=ink,width=max(1,int(2*s)))
+        draw.arc((hx+45*s,y-36*s,hx+59*s,y-25*s),190,350,fill=ink,width=max(1,int(2*s)))
     elif expression == "sad":
-        draw.line((x+46*s,y-31*s,x+55*s,y-34*s),fill=ink,width=max(1,int(2*s)))
+        draw.line((hx+46*s,y-31*s,hx+55*s,y-34*s),fill=ink,width=max(1,int(2*s)))
     else:
-        draw.arc((x+45*s,y-34*s,x+59*s,y-25*s),190,345,fill=ink,width=max(1,int(2*s)))
+        draw.arc((hx+45*s,y-34*s,hx+59*s,y-25*s),190,345,fill=ink,width=max(1,int(2*s)))
     if speaking and frame % 9 in (2,3,4):
-        draw.ellipse((x+54*s,y-8*s,x+65*s,y+1*s),fill=(37,42,56))
+        draw.ellipse((hx+54*s,y-8*s,hx+65*s,y+1*s),fill=(37,42,56))
     elif expression == "sad":
-        draw.arc((x+54*s,y-8*s,x+66*s,y+2*s),190,350,fill=ink,width=max(1,int(2*s)))
+        draw.arc((hx+54*s,y-8*s,hx+66*s,y+2*s),190,350,fill=ink,width=max(1,int(2*s)))
     elif expression == "surprised":
-        draw.ellipse((x+56*s,y-9*s,x+64*s,y-1*s),outline=ink,width=max(1,int(2*s)))
+        draw.ellipse((hx+56*s,y-9*s,hx+64*s,y-1*s),outline=ink,width=max(1,int(2*s)))
     else:
-        draw.arc((x+53*s,y-12*s,x+68*s,y-1*s),10,165,fill=ink,width=max(1,int(2*s)))
+        draw.arc((hx+53*s,y-12*s,hx+68*s,y-1*s),10,165,fill=ink,width=max(1,int(2*s)))
     # Feet
     for fx in (x-20*s,x+18*s):
         draw.ellipse((fx-7*s,y+29*s,fx+8*s,y+39*s), fill=(245,205,116), outline=ink)
@@ -274,7 +277,7 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
         dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
         dragon_speaking = any(w in scene_words for w in ("said","whispered","laughed","called"))
-        draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words), expression=dragon_expression, speaking=dragon_speaking)
+        draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words), expression=dragon_expression, speaking=dragon_speaking, look_direction=("left" if reunion else ("right" if "lantern" in scene_words else "forward")))
     if "lantern" in scene_words and camera != "first-person":
         draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
@@ -376,7 +379,7 @@ def make_narration(scenes, tone, enabled):
     return result
 
 
-def make_ambient_audio(duration):
+def make_ambient_audio(duration, scenes):
     """Create a quiet, original fantasy-style musical bed with occasional chimes."""
     sample_rate = 22050
     total_samples = max(1, int(duration * sample_rate))
@@ -401,6 +404,25 @@ def make_ambient_audio(duration):
                 math.sin(2 * math.pi * 587.33 * t)
                 + 0.45 * math.sin(2 * math.pi * 880.00 * t)
             ) * 0.12
+        # Scene-timed original sound cues: airy rain, portal shimmer, and star chime.
+        elapsed = 0.0
+        effect = 0.0
+        for scene in scenes:
+            scene_duration = max(1.0, float(scene.get("duration", DEFAULT_DURATION)))
+            if elapsed <= t < elapsed + scene_duration:
+                words = (str(scene.get("title", "")) + " " + str(scene.get("text", ""))).lower()
+                local_t = t - elapsed
+                if any(w in words for w in ("storm", "rain")):
+                    noise = math.sin(2*math.pi*1733*t) * math.sin(2*math.pi*37*t)
+                    effect += noise * 0.018
+                if any(w in words for w in ("portal", "doorway", "ancient symbol")):
+                    swell_fx = math.exp(-2.0 * (local_t % 3.8))
+                    effect += swell_fx * (math.sin(2*math.pi*740*t) + 0.5*math.sin(2*math.pi*988*t)) * 0.025
+                if any(w in words for w in ("star", "glowed", "warm light")) and local_t < 1.8:
+                    chime_env = math.exp(-2.8 * local_t)
+                    effect += chime_env * math.sin(2*math.pi*1174.66*t) * 0.045
+                break
+            elapsed += scene_duration
         # Fade soundtrack in and out to avoid abrupt starts or endings.
         fade_in = min(1.0, t / 2.0)
         fade_out = min(1.0, max(0.0, (duration - t) / 2.5))
@@ -459,7 +481,7 @@ def main():
             frame_number += 1
 
     total_duration = frame_number / FPS
-    ambient = make_ambient_audio(total_duration)
+    ambient = make_ambient_audio(total_duration, scenes)
     command = [ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(FPS), "-i", str(temp_dir / "frame_%06d.png")]
     if narration:
         command += ["-i", str(narration), "-i", str(ambient),
