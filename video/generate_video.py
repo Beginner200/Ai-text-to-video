@@ -360,6 +360,16 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     if "lantern" in scene_words and camera != "first-person":
         lantern_x = max(115, min(650, character_x - 145))
         draw_lantern(draw, lantern_x, 365+bob, frame_index, 1.0)
+    # A brief lightning flash gives storm scenes a visible dramatic beat.
+    if any(word in scene_words for word in ("storm","thunder","lightning")):
+        flash_phase = frame_index % 192
+        if flash_phase < 5:
+            flash = Image.new("RGBA", (WIDTH, HEIGHT), (220, 235, 255, 34 if flash_phase > 2 else 68))
+            image = Image.alpha_composite(image.convert("RGBA"), flash).convert("RGB")
+            draw = ImageDraw.Draw(image)
+            bolt = [(760, 0), (720, 88), (748, 88), (690, 190), (730, 178), (675, 275)]
+            draw.line(bolt, fill=(210, 225, 255), width=8, joint="curve")
+            draw.line(bolt, fill=(255, 255, 238), width=3, joint="curve")
     # Story-specific visual actions: weather, a rune door opening, and the star's return.
     if any(word in scene_words for word in ("storm","rain","swallowed")):
         for drop in range(95):
