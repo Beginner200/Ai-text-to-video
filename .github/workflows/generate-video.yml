@@ -70,6 +70,14 @@ jobs:
           NARRATION: ${{ inputs.narration }}
         run: python video/generate_video.py
 
+      - name: Validate finished MP4
+        run: |
+          test -s output/story-video.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 output/story-video.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of csv=p=0 output/story-video.mp4
+          DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/story-video.mp4)
+          python -c "import sys; d=float(sys.argv[1]); assert d > 1, f'Video duration too short: {d}'" "$DURATION"
+
       - name: Upload finished video
         uses: actions/upload-artifact@v4
         with:
