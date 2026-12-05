@@ -378,6 +378,26 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         gesture="wave"
     else:
         gesture="walk"
+
+    # Stage each scene as a performance: react, act, then let the emotion settle.
+    if gesture == "flinch" and progress > 0.52:
+        gesture = "comfort" if any(w in scene_words for w in ("afraid", "worried", "shivering")) else "determined"
+    elif gesture == "reach":
+        if progress < 0.24:
+            gesture = "walk"
+        elif progress > 0.86:
+            gesture = "comfort" if reunion else "wave"
+    elif gesture == "celebrate" and progress < 0.34:
+        gesture = "comfort"
+    elif gesture == "wave" and progress < 0.22:
+        gesture = "walk"
+
+    if any(w in scene_words for w in ("startled", "suddenly", "thunder", "appeared")):
+        if progress > 0.28 and expression == "surprised":
+            expression = "determined" if any(w in scene_words for w in ("bravery", "stepped forward", "faced")) else "hopeful"
+    if reunion and progress > 0.68:
+        expression = "hopeful"
+
     # Choreograph encounters across the frame: both characters approach one another.
     encounter = any(w in scene_words for w in ("dragon","found","shivering","placed the star","lost star"))
     if reunion:
@@ -417,6 +437,13 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
         dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
         dragon_frame = frame_index
         dragon_gaze = "left" if reunion else ("right" if "lantern" in scene_words else "forward")
+        # The dragon notices the action, then turns toward Mira.
+        if encounter and not reunion and progress > 0.58:
+            dragon_gaze = "left"
+        if reunion and progress < 0.22:
+            dragon_expression = "sad" if any(w in scene_words for w in ("shivering", "lost", "afraid")) else dragon_expression
+        elif reunion and progress > 0.68:
+            dragon_expression = "happy"
         dragon_carries_star = "star" in scene_words
         if transfer_scene:
             # The dragon follows the moving star, then turns to Mira and celebrates.
