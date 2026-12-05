@@ -534,6 +534,11 @@ def make_ambient_audio(duration, scenes):
                 if any(w in words for w in ("storm", "rain")):
                     noise = math.sin(2*math.pi*1733*t) * math.sin(2*math.pi*37*t)
                     effect += noise * 0.018
+                    # A soft rolling thunder rumble follows the lightning-like storm beats.
+                    rumble_phase = local_t % 4.0
+                    rumble_env = math.exp(-1.25 * rumble_phase)
+                    rumble = math.sin(2*math.pi*48*t) + 0.45*math.sin(2*math.pi*71*t)
+                    effect += rumble * rumble_env * 0.018
                 if any(w in words for w in ("portal", "doorway", "ancient symbol")):
                     swell_fx = math.exp(-2.0 * (local_t % 3.8))
                     effect += swell_fx * (math.sin(2*math.pi*740*t) + 0.5*math.sin(2*math.pi*988*t)) * 0.025
