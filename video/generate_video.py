@@ -277,9 +277,18 @@ def draw_dragon(draw, x, y, frame=0, scale=1.0, carrying_star=False, expression=
 
 def draw_lantern(draw, x, y, frame=0, scale=1.0):
     s=scale
-    glow=4+int((math.sin(frame*.18)+1)*3)
-    draw.ellipse((x-22*s-glow,y-25*s-glow,x+22*s+glow,y+25*s+glow), fill=(255,211,112))
+    # Layered warm halos pulse gently around the lantern.
+    pulse=0.5+0.5*math.sin(frame*.18)
+    glow=4+int(pulse*5)
+    draw.ellipse((x-25*s-glow,y-29*s-glow,x+25*s+glow,y+29*s+glow), fill=(255,211,112))
+    draw.ellipse((x-18*s,y-24*s,x+18*s,y+24*s), fill=(255,225,145))
     draw.rounded_rectangle((x-13*s,y-19*s,x+13*s,y+19*s), radius=max(2,int(4*s)), fill=(255,235,166), outline=(116,78,44), width=max(1,int(2*s)))
+    # A dancing flame changes height and leans slightly as it flickers.
+    flame_height=(10+3*math.sin(frame*.31))*s
+    lean=2*math.sin(frame*.23)*s
+    flame=[(x,y+10*s),(x-5*s+lean,y+3*s),(x-3*s+lean,y-flame_height*.45),(x+lean,y-flame_height),(x+5*s+lean,y-flame_height*.35),(x+4*s,y+3*s)]
+    draw.polygon(flame,fill=(255,174,65))
+    draw.ellipse((x-2*s+lean,y-5*s,x+3*s+lean,y+5*s),fill=(255,250,205))
     draw.arc((x-10*s,y-31*s,x+10*s,y-9*s),180,360,fill=(245,205,116),width=max(2,int(3*s)))
     draw.line((x-8*s,y+23*s,x+8*s,y+23*s),fill=(116,78,44),width=max(1,int(2*s)))
 
