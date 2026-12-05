@@ -52,7 +52,7 @@ def wrap_text(text, max_chars=42):
     return textwrap.wrap(str(text), width=max_chars, break_long_words=True)
 
 
-def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=True, gesture="walk"):
+def draw_character(draw, cx, cy, scale=1.0, expression="hopeful", side=False, frame=0, speaking=False, gesture="walk"):
     s=scale; ink=(25,24,43); robe=(38,56,102); skin=(238,190,148); hair=(30,25,43)
     draw.polygon([(cx-34*s,cy-12*s),(cx+34*s,cy-12*s),(cx+52*s,cy+92*s),(cx-52*s,cy+92*s)],fill=robe)
     draw.rectangle((cx-10*s,cy-30*s,cx+10*s,cy-8*s),fill=skin)
@@ -260,23 +260,25 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
     camera=str(scene.get("camera",["wide","side","close","first-person"][scene_index%4])).lower()
     expression=str(scene.get("expression",["hopeful","determined","surprised","hopeful"][scene_index%4])).lower()
     scene_words=(str(scene.get("title",""))+" "+str(scene.get("text",""))).lower()
+    speech_active = frame_index / FPS < float(scene.get("speech_duration", 0.0))
+    dragon_speaking = speech_active and any(w in scene_words for w in ("said","whispered","laughed","called"))
+    character_speaking = speech_active and not dragon_speaking
     reunion=any(w in scene_words for w in ("curled","shivering","laughed","placed the star"))
     gesture="kneel" if reunion else ("reach" if any(w in scene_words for w in ("touched","touch the","stepped forward","placed the star")) else ("wave" if any(w in scene_words for w in ("laughed","guiding","home")) else "walk"))
     if reunion:
-        draw_character(draw,650,365+bob,0.92,"hopeful",side=True,frame=frame_index,gesture="kneel")
+        draw_character(draw,650,365+bob,0.92,"hopeful",side=True,frame=frame_index,speaking=character_speaking,gesture="kneel")
     elif camera=="first-person":
         draw.polygon([(0,540),(110,430),(245,455),(320,540)],fill=(38,56,102))
         draw.polygon([(960,540),(850,430),(715,455),(640,540)],fill=(38,56,102))
         draw.ellipse((430,300,530,400),outline=(245,205,125),width=5); draw.line((480,315,480,385),fill=(255,240,190),width=4)
         draw.text((480,235),"YOUR VIEW",font=font(18,True),fill=(255,220,150),anchor="mm")
-    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index,gesture=gesture)
-    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index,gesture=gesture)
-    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index,gesture=gesture)
+    elif camera=="close": draw_character(draw,480,365+bob,1.65,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
+    elif camera=="side": draw_character(draw,int(210+progress*540),375+bob,1.15,expression,True,frame_index,speaking=character_speaking,gesture=gesture)
+    else: draw_character(draw,int(180+progress*600),380+bob,1.0,expression,frame=frame_index,speaking=character_speaking,gesture=gesture)
     if "dragon" in scene_words or reunion:
         dragon_x=445 if reunion else 640
         dragon_y=390+bob+int(math.sin(frame_index*.28)*5) if reunion else 365+bob+int(math.sin(frame_index*.28)*5)
         dragon_expression = "surprised" if any(w in scene_words for w in ("found","suddenly","appeared","glowed")) else ("sad" if any(w in scene_words for w in ("shivering","lost","afraid","worried")) else ("happy" if any(w in scene_words for w in ("laughed","happily","home","reunion","warm light")) else expression))
-        dragon_speaking = any(w in scene_words for w in ("said","whispered","laughed","called"))
         draw_dragon(draw, dragon_x, dragon_y, frame_index, 1.05 if reunion else 1.25, carrying_star=("star" in scene_words), expression=dragon_expression, speaking=dragon_speaking, look_direction=("left" if reunion else ("right" if "lantern" in scene_words else "forward")))
     if "lantern" in scene_words and camera != "first-person":
         draw_lantern(draw, 330, 365+bob, frame_index, 1.0)
@@ -358,6 +360,8 @@ def draw_scene(frame_index, scene_index, scene, scene_frames, message_mode=False
 
 
 def make_narration(scenes, tone, enabled):
+    for scene in scenes:
+        scene["speech_duration"] = 0.0
     if not enabled: return None
     speaker=shutil.which("espeak-ng") or shutil.which("espeak")
     if not speaker: print("Narration unavailable; espeak not installed."); return None
@@ -368,6 +372,7 @@ def make_narration(scenes, tone, enabled):
         wav=folder/f"voice_{i:03d}.wav"
         subprocess.run([speaker,*TONE_OPTIONS.get(tone,TONE_OPTIONS["calm"]),"-w",str(wav),spoken[:1600]],check=True)
         with wave.open(str(wav),"rb") as audio: seconds=audio.getnframes()/audio.getframerate()
+        scene["speech_duration"] = seconds
         scene["duration"]=max(float(scene.get("duration",DEFAULT_DURATION)),seconds+0.35)
         segment=folder/f"segment_{i:03d}.wav"
         subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",str(wav),"-af",f"apad,atrim=0:{scene['duration']},asetpts=PTS-STARTPTS","-ar","22050","-ac","1",str(segment)],check=True)
