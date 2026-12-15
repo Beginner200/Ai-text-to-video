@@ -135,40 +135,65 @@ def make_frame(scene, scene_index, scene_count, local_frame, total_frames):
 def run(cmd):
     subprocess.run(cmd, check=True)
 
+def probe_duration(path):
+    result = subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(path)
+    ], text=True)
+    return float(result.strip())
+
+
 def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         video_parts, audio_parts = [], []
+
+        # Create narration first and measure its real duration. This prevents
+        # the old fixed scene limit from cutting off the final words.
         for index, scene in enumerate(SCENES):
-            frames = int(scene["seconds"] * FPS)
-            silent = tmp / f"scene-{index:02d}.mp4"
-            raw = tmp / f"scene-{index:02d}.mp4"
-            # Stream rendered frames directly to FFmpeg.
+            wav = tmp / f"voice-{index:02d}.wav"
+            subprocess.run([
+                "espeak-ng", "-s", "142", "-v", "en-us",
+                "-w", str(wav), scene["voice"]
+            ], check=True)
+            speech_seconds = probe_duration(wav)
+            scene["render_seconds"] = max(scene["seconds"], speech_seconds + 0.8)
+
+        total_seconds = sum(scene["render_seconds"] for scene in SCENES)
+        if not 60 <= total_seconds <= 120:
+            raise RuntimeError(
+                f"Rendered video would be {total_seconds:.1f} seconds; "
+                "expected 60 to 120 seconds. Shorten narration or adjust scene timing."
+            )
+
+        for index, scene in enumerate(SCENES):
+            frames = int(round(scene["render_seconds"] * FPS))
+            video = tmp / f"scene-{index:02d}.mp4"
             proc = subprocess.Popen([
                 "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo",
                 "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                 "-i", "-", "-an", "-c:v", "libx264", "-preset", "ultrafast",
-                "-pix_fmt", "yuv420p", str(raw)
+                "-pix_fmt", "yuv420p", str(video)
             ], stdin=subprocess.PIPE)
-            for f in range(frames):
-                frame = make_frame(scene, index, len(SCENES), f, frames)
+            for frame_number in range(frames):
+                frame = make_frame(
+                    scene, index, len(SCENES), frame_number, frames
+                )
                 proc.stdin.write(frame.tobytes())
             proc.stdin.close()
             if proc.wait() != 0:
                 raise RuntimeError(f"FFmpeg failed rendering scene {index + 1}")
-            video_parts.append(raw)
+            video_parts.append(video)
 
             wav = tmp / f"voice-{index:02d}.wav"
-            subprocess.run([
-                "espeak-ng", "-s", "148", "-v", "en-us",
-                "-w", str(wav), scene["voice"]
-            ], check=True)
-            # Fit each narration clip into its scene, retaining a short pause.
             audio = tmp / f"audio-{index:02d}.m4a"
-            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav),
-                 "-af", "apad=pad_dur=0.4,atrim=0:" + str(scene["seconds"]),
-                 "-ar", "44100", "-ac", "2", "-c:a", "aac", str(audio)])
+            # Keep every spoken word, then add a short natural pause.
+            run([
+                "ffmpeg", "-y", "-loglevel", "error", "-i", str(wav),
+                "-af", f"apad=pad_dur=0.8,atrim=duration={scene['render_seconds']}",
+                "-ar", "44100", "-ac", "2", "-c:a", "aac", str(audio)
+            ])
             audio_parts.append(audio)
 
         concat_v = tmp / "videos.txt"
@@ -177,14 +202,21 @@ def main():
         concat_a.write_text("".join(f"file '{p.as_posix()}'\n" for p in audio_parts))
         joined_v = tmp / "joined-video.mp4"
         joined_a = tmp / "joined-audio.m4a"
-        run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-             "-i", str(concat_v), "-c", "copy", str(joined_v)])
-        run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-             "-i", str(concat_a), "-c", "copy", str(joined_a)])
-        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(joined_v),
-             "-i", str(joined_a), "-c:v", "copy", "-c:a", "aac",
-             "-shortest", "-movflags", "+faststart", str(OUT)])
-    print(f"Created {OUT}")
+        run([
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+            "-i", str(concat_v), "-c", "copy", str(joined_v)
+        ])
+        run([
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+            "-i", str(concat_a), "-c", "copy", str(joined_a)
+        ])
+        run([
+            "ffmpeg", "-y", "-loglevel", "error", "-i", str(joined_v),
+            "-i", str(joined_a), "-c:v", "copy", "-c:a", "aac",
+            "-shortest", "-movflags", "+faststart", str(OUT)
+        ])
+    print(f"Created {OUT} ({total_seconds:.1f} seconds, narration fitted to scenes)")
+
 
 if __name__ == "__main__":
     main()
