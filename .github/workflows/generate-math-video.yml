@@ -1,0 +1,42 @@
+name: Generate Math Tricks Video
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "video/math_video.py"
+      - ".github/workflows/generate-math-video.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Install video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          python -m pip install --upgrade pip
+          python -m pip install Pillow
+      - name: Render mathematics lesson
+        run: python video/math_video.py
+      - name: Validate MP4
+        run: |
+          test -s output/math-tricks-video.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 output/math-tricks-video.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of csv=p=0 output/math-tricks-video.mp4
+          DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/math-tricks-video.mp4)
+          python -c "import sys; d=float(sys.argv[1]); assert 60 <= d <= 120, f'Expected 60-120 seconds, got {d}'" "$DURATION"
+      - name: Upload finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: math-tricks-video
+          path: output/math-tricks-video.mp4
+          if-no-files-found: error
+          retention-days: 7
