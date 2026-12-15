@@ -154,7 +154,7 @@ def main():
         for index, scene in enumerate(SCENES):
             wav = tmp / f"voice-{index:02d}.wav"
             subprocess.run([
-                "espeak-ng", "-s", "142", "-v", "en-us",
+                "espeak-ng", "-s", "160", "-v", "en-us",
                 "-w", str(wav), scene["voice"]
             ], check=True)
             speech_seconds = probe_duration(wav)
